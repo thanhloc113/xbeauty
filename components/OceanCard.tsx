@@ -194,10 +194,13 @@ type OceanData = {
 // 3. WEATHER INFORMATION
 // ==========================================
 
-function getWeatherInfo(code: number, isDay: boolean): WeatherInfo {
-  const icons: Record<number, WeatherInfo> = {
-    0: { icon: isDay ? "☀️" : "🌙", title: "Trời quang" },
-    1: { icon: isDay ? "🌤️" : "🌙", title: "Ít mây" },
+function getWeatherInfo(
+  code: number,
+  isDay: boolean
+): WeatherInfo {
+  const dayIcons: Record<number, WeatherInfo> = {
+    0: { icon: "☀️", title: "Trời quang" },
+    1: { icon: "🌤️", title: "Trời ít mây" },
     2: { icon: "⛅", title: "Mây rải rác" },
     3: { icon: "☁️", title: "Nhiều mây" },
     45: { icon: "🌫️", title: "Sương mù" },
@@ -219,10 +222,38 @@ function getWeatherInfo(code: number, isDay: boolean): WeatherInfo {
     99: { icon: "⛈️", title: "Dông mạnh" },
   };
 
-  return icons[code] ?? {
-    icon: isDay ? "🌤️" : "🌙",
-    title: "Không xác định",
+  const nightIcons: Record<number, WeatherInfo> = {
+    0: { icon: "🌙", title: "Trời quang" },
+    1: { icon: "🌙", title: "Trời ít mây" },
+    2: { icon: "☁️", title: "Mây rải rác" },
+    3: { icon: "☁️", title: "Nhiều mây" },
+    45: { icon: "🌫️", title: "Sương mù" },
+    48: { icon: "🌫️", title: "Sương mù" },
+    51: { icon: "🌧️", title: "Mưa phùn nhẹ" },
+    53: { icon: "🌧️", title: "Mưa phùn" },
+    55: { icon: "🌧️", title: "Mưa phùn dày" },
+    61: { icon: "🌧️", title: "Mưa nhẹ" },
+    63: { icon: "🌧️", title: "Mưa vừa" },
+    65: { icon: "🌧️", title: "Mưa lớn" },
+    71: { icon: "🌨️", title: "Tuyết nhẹ" },
+    73: { icon: "🌨️", title: "Tuyết vừa" },
+    75: { icon: "❄️", title: "Tuyết lớn" },
+    80: { icon: "🌧️", title: "Mưa rào nhẹ" },
+    81: { icon: "🌧️", title: "Mưa rào" },
+    82: { icon: "🌧️", title: "Mưa rào lớn" },
+    95: { icon: "⛈️", title: "Dông" },
+    96: { icon: "⛈️", title: "Dông kèm mưa đá" },
+    99: { icon: "⛈️", title: "Dông mạnh" },
   };
+
+  const icons = isDay ? dayIcons : nightIcons;
+
+  return (
+    icons[code] ?? {
+      icon: isDay ? "🌤️" : "🌙",
+      title: "Không xác định",
+    }
+  );
 }
 
 // ==========================================
@@ -585,9 +616,9 @@ export default function OceanCard() {
                 <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-cyan-300/10 blur-3xl" />
 
                 <div className="relative">
-                  <p className="text-sm text-white/50">
+                  {/* <p className="text-sm text-white/50">
                     {weather.isDay === 1 ? "☀️ Ban ngày" : "🌙 Ban đêm"}
-                  </p>
+                  </p> */}
 
                   <div className="mt-3 text-7xl drop-shadow-lg">
                     {weatherInfo?.icon}
