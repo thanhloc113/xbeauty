@@ -16,11 +16,11 @@ import Hero from "@/components/Hero";
 
 const skincareNeeds = [
   {
-    name: "Làm sạch",
+    name: "Làm sạch & Tẩy trang",
     slug: "lam-sach",
   },
   {
-    name: "Kiểm soát mụn",
+    name: "Giảm mụn & Ngừa thâm",
     slug: "kiem-soat-mun",
   },
     {
@@ -28,7 +28,7 @@ const skincareNeeds = [
     slug: "bao-ve-chong-nang",
   },
   {
-    name: "Làm sáng & Giảm thâm",
+    name: "Làm sáng mịn da",
     slug: "lam-sang-giam-tham",
   },
   {
@@ -176,14 +176,10 @@ const handleSwitchType = () => {
     <Navbar />
       <Hero
           as="h2"
-          title="Bắt đầu hành trình xinh đẹp của riêng em nào !"
-          subtitle={``}
-          videoSrc="https://ik.imagekit.io/7a7njhuhn/_Red-Eye-s-%EF%B8%8F_001_1080p.mp4"
-          
+          title="Chăm sóc da sáng mịn - Giảm mụn - Làm đẹp"
+          subtitle={`Cung cấp thông tin chuyên sâu để em dễ dàng lựa chọn sản phẩm phù hợp với tình trạng da của mình. Các sản phẩm được chọn lọc dựa trên độ Tin Cậy và Yêu Thích dành cho Thương Hiệu từ các nguồn website chính thức, review phân tích từ cộng đồng và các KOL, độ nổi tiếng, uy tín từ nhà cung cấp cùng nhiều tiêu chí khác. `}
+          videoSrc="https://ik.imagekit.io/7a7njhuhn/videobg1.mp4"
         />
-
-     <VideoSlide videos={Videos} />
-
 
     <section className="relative w-full px-4 py-8">
       {/* =========================
@@ -248,7 +244,7 @@ const handleSwitchType = () => {
 )} */}
 
     </section>
-
+           <VideoSlide videos={Videos} />
     <Footer />
   </main>
   );

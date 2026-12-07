@@ -5,12 +5,14 @@ import Item from "@/components/Item";
 import Section from "@/components/Section";
 import Footer from "@/components/Footer";
 import DreamyExperience from "@/components/DreamyExperience";
+import TitleSection from "@/components/TitleSection";
 
 export default function Page() {
+  
   return (
     <main>
 
-
+    
 
       <Navbar />
       {/* <Hero
@@ -18,15 +20,19 @@ export default function Page() {
         title={'Chào em bé\nHôm nay em bé thích gì nè ?'}
       /> */}
       <DreamyExperience
-        videoSrc="./video/background.mp4"
+        videoSrc="https://ik.imagekit.io/7a7njhuhn/beautiful-relaxing-christmas-music-2025-top-christmas-songs-1097963584206722457.mp4"
         posterSrc=""   
   
       />
 
     <Section>
+      <TitleSection
+        title="Chào em bé! Hôm nay em bé thích gì nè ?"
+        // subtitle=""
+      />
       <Gallery >
         <Item
-          title="💖 Em thích xinh đẹp 💖"
+          title="💖 Skincare & Beauty 💖"
           media="video/video4.mp4"
           ratio="vertical"
           type="video"
@@ -35,7 +41,7 @@ export default function Page() {
         />
 
         <Item
-          title="💓Em thích biển cả 💓"
+          title="💓Vitamin Sea💓"
           media="video/video5.mp4"
           ratio="vertical"
           type="video"
@@ -45,7 +51,7 @@ export default function Page() {
         />
 
         <Item
-          title="💖 Em thích trời mưa 💖"
+          title="💖 Relaxing Today 💖"
           media="video/cauvong2.mp4"
           ratio="vertical"
           type="video"

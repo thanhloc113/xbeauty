@@ -24,7 +24,11 @@ export type Industry = {
 
 
 /* ================= DEFAULT ================= */
-const defaultCategories = [{
+const defaultCategories = [
+  {"id":55,
+    "name":"Quà Tặng"
+  },
+{
   "id": 36,
   "name": "BB Cream"
 }, {

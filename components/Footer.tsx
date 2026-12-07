@@ -120,7 +120,7 @@ export default function Footer() {
 
             {/* Email */}
             <a
-              href="https://mail.google.com/mail/?view=cm&fs=1&to=daicaxinh.dear@gmaii.com&body=Bạn đang cần quảng bá về doanh nghiệp, thương hiệu cá nhân, sản phẩm hay chính bạn ?"
+              href="https://mail.google.com/mail/?view=cm&fs=1&to=daicaxinh.dear@gmail.com&body=Tôi muốn trở thành đối tác trong lĩnh vực:"
               target="_blank"
               rel="noopener noreferrer"
               className="

@@ -351,99 +351,173 @@ const handleExplore = () => {
           ))}
         </div>
       )}
-      {/* =================================================
-          CATEGORY SWITCH
-      ================================================= */}
-      <div className="flex justify-center">
 
-        <button
-          id="buttonMasterPage"
-          type="button"
-          onClick={onSwitch}
-          disabled={switching || exploring}
-          className={`
-            group
-            relative
-            w-auto
-            max-w-full
-            overflow-hidden
-            rounded-full
-            border
-            border-white/60
-            bg-gradient-to-r
-            ${theme.gradient}
-            ${theme.gradientHover}
+{/* =================================================
+    CATEGORY MENU: SKINCARE / MAKEUP
+================================================= */}
 
-            px-[clamp(12px,2vw,28px)]
-            py-[clamp(6px,1vw,12px)]
+<div
+  id="buttonMasterPage"
+  className="
+    flex
+    justify-center
+    w-full
+  "
+>
+  <div
+    className="
+      inline-flex
+      items-center
+      gap-1.5
+      rounded-full
+      border border-white/50
+      p-1.5
+      shadow-lg
+      backdrop-blur-xl
+    "
+  >
+    {/* SKINCARE */}
+    <button
+      type="button"
+      onClick={() => {
+        if (!isSkincare) onSwitch();
+      }}
+      disabled={switching || exploring}
+      aria-pressed={isSkincare}
+      className={`
+        group relative
+        flex items-center justify-center
+        gap-2
 
-            text-[clamp(11px,1.1vw,15px)]
-            font-semibold
-            text-white
+        rounded-full
+        px-[clamp(14px,2vw,24px)]
+        py-[clamp(8px,1vw,12px)]
 
-            ${theme.shadow}
-            backdrop-blur-xl
-            transition-all
-            duration-300
-            hover:-translate-y-0.5
-            hover:scale-[1.02]
-            active:scale-95
-            disabled:cursor-not-allowed
-            disabled:opacity-80
+        text-[clamp(11px,1.1vw,15px)]
+        font-semibold
 
-            ${switching ? "electric-switch" : ""}
-          `}
-        >
-          {/* Shine */}
-          <span
-            className="
-              pointer-events-none
-              absolute
-              inset-0
-              -translate-x-full
+        transition-all duration-300
+
+        disabled:cursor-not-allowed
+        disabled:opacity-70
+
+        ${
+          isSkincare
+            ? `
               bg-gradient-to-r
-              from-transparent
-              via-white/35
-              to-transparent
-              transition-transform
-              duration-700
-              group-hover:translate-x-full
-            "
-          />
+              from-emerald-500
+              via-teal-500
+              to-cyan-500
+              text-white
+              shadow-[0_5px_20px_rgba(20,184,166,0.4)]
+              scale-[1.02]
+            `
+            : `
+              bg-transparent
+              text-gray-500
+              hover:bg-gradient-to-r
+              hover:from-emerald-500
+              hover:via-teal-500
+              hover:to-cyan-500
+              hover:text-white
+              hover:shadow-[0_5px_20px_rgba(20,184,166,0.35)]
+              hover:scale-[1.03]
+            `
+        }
+      `}
+    >
+      <span className="
+        text-[clamp(15px,1.5vw,20px)]
+        transition-transform duration-300
+        group-hover:scale-110
+      ">
+        🧴
+      </span>
 
-          <span className="relative flex items-center gap-[clamp(6px,0.9vw,12px)]">
-            
-            <span className="text-[clamp(15px,1.5vw,20px)]">
-              {theme.emoji}
-            </span>
+      <span>Skincare</span>
 
-            <span>
-              {theme.label}
-            </span>
+      {isSkincare && (
+        <span className="
+          h-1.5 w-1.5
+          rounded-full
+          bg-white
+          shadow-[0_0_8px_white]
+        " />
+      )}
+    </button>
 
-            <span
-              className="
-                flex
-                h-[clamp(22px,2.1vw,28px)]
-                w-[clamp(22px,2.1vw,28px)]
-                items-center
-                justify-center
-                rounded-full
-                bg-white/20
-                text-[clamp(14px,1.4vw,18px)]
-                font-bold
-                shadow-inner
-                transition-transform
-                duration-500
-                group-hover:rotate-180
-              "
-            >
-              ⇄
-            </span>
+    {/* MAKEUP */}
+    <button
+      type="button"
+      onClick={() => {
+        if (isSkincare) onSwitch();
+      }}
+      disabled={switching || exploring}
+      aria-pressed={!isSkincare}
+      className={`
+        group relative
+        flex items-center justify-center
+        gap-2
 
-          </span>
-        </button>
-      </div>
+        rounded-full
+        px-[clamp(14px,2vw,24px)]
+        py-[clamp(8px,1vw,12px)]
+
+        text-[clamp(11px,1.1vw,15px)]
+        font-semibold
+
+        transition-all duration-300
+
+        disabled:cursor-not-allowed
+        disabled:opacity-70
+
+        ${
+          !isSkincare
+            ? `
+              bg-gradient-to-r
+              from-purple-600
+              via-fuchsia-500
+              to-pink-500
+              text-white
+              shadow-[0_5px_20px_rgba(236,72,153,0.4)]
+              scale-[1.02]
+            `
+            : `
+              bg-transparent
+              text-gray-500
+              hover:bg-gradient-to-r
+              hover:from-purple-600
+              hover:via-fuchsia-500
+              hover:to-pink-500
+              hover:text-white
+              hover:shadow-[0_5px_20px_rgba(236,72,153,0.35)]
+              hover:scale-[1.03]
+            `
+        }
+      `}
+    >
+      <span className="
+        text-[clamp(15px,1.5vw,20px)]
+        transition-transform duration-300
+        group-hover:scale-110
+      ">
+        💄
+      </span>
+
+      <span>Makeup</span>
+
+      {!isSkincare && (
+        <span className="
+          h-1.5 w-1.5
+          rounded-full
+          bg-white
+          shadow-[0_0_8px_white]
+        " />
+      )}
+    </button>
+  </div>
+</div>
+
 
 
 {/* =================================================

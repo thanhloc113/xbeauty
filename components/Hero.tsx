@@ -9,7 +9,7 @@ type HeroProps = {
 }
 
 export default function Hero({
-  as = "h1",
+  as = "p",
   title,
   subtitle,
   videoSrc,
@@ -34,7 +34,7 @@ export default function Hero({
     <section
       className="
         relative isolate w-full overflow-hidden
-        h-[25vh] md:h-[320px] lg:h-[420px]
+        h-[25vh] md:h-[360px] lg:h-[420px]
         flex items-center justify-center
       "
     >
@@ -74,7 +74,7 @@ export default function Hero({
         </Tag>
 
         {subtitle && (
-          <p className="mt-4 text-sm md:text-lg text-white/80 whitespace-pre-line">
+          <p className="mt-4 text-sm md:text-lg text-gray-300 whitespace-pre-line">
             {subtitle}
           </p>
         )}

@@ -460,7 +460,7 @@ export default function UserProductItem({
                   {/* <span className="shrink-0 text-yellow-300">
                     ★ {product.rating}
                   </span>  */}
-                  Deal Hời Shopee
+                  Big Deal 12.12
                 </span>
               </a>
             ) : (

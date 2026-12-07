@@ -2,6 +2,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import SlideShow from "./SlideShow";
+import SpecialProductList from "./SpecialProductList";
 
 type SpecialDay = {
   date: string;
@@ -31,100 +33,100 @@ const DEFAULT_SPECIAL_DAYS: SpecialDay[] = [
   {
     date: "01-01",
     title: "Tết Dương lịch",
-    description: "Chào đón một năm mới với những khởi đầu mới.",
+    description: "Chào đón một năm mới với những khởi đầu mới",
   },
   {
     date: "02-14",
     title: "Ngày Valentine",
-    description: "Ngày dành cho tình yêu và những điều ngọt ngào.",
+    description: "Ngày dành cho tình yêu và những điều ngọt ngào",
   },
   {
     date: "04-30",
     title: "Ngày Giải phóng miền Nam",
-    description: "Kỷ niệm ngày đất nước thống nhất.",
+    description: "Kỷ niệm ngày đất nước thống nhất",
   },
   {
     date: "05-01",
     title: "Ngày Quốc tế Lao động",
-    description: "Tôn vinh những đóng góp của người lao động.",
+    description: "Tôn vinh những đóng góp của người lao động",
   },
   {
     date: "09-02",
     title: "Ngày Quốc khánh Việt Nam",
-    description: "Kỷ niệm ngày Quốc khánh của Việt Nam.",
+    description: "Kỷ niệm ngày Quốc khánh của Việt Nam",
   },
   {
     date: "10-20",
     title: "Ngày Phụ nữ Việt Nam",
-    description: "Dành những yêu thương đến một nửa thế giới.",
+    description: "Dành những yêu thương đến một nửa thế giới",
   },
   {
     date: "11-20",
     title: "Ngày Nhà giáo Việt Nam",
-    description: "Tri ân những người gieo mầm tri thức.",
+    description: "Tri ân những người gieo mầm tri thức",
   },
   {
     date: "12-25",
-    title: "Lễ Giáng sinh",
-    description: "Mùa lễ hội của yêu thương và sẻ chia.",
+    title: "Lễ Giáng Sinh",
+    description: "Mùa lễ hội của yêu thương và sẻ chia",
   },
   {
     date: "2027-02-06",
     title: "Tết Nguyên Đán Đinh Mùi",
-    description: "Chào đón năm mới âm lịch và sum họp gia đình.",
+    description: "Chào đón năm mới âm lịch và sum họp gia đình",
   },
 ];
 
 const QUOTES = [
   {
-    text: "Every day is a new beginning.",
+    text: "Every day is a new beginning",
     translation: "Mỗi ngày đều là một khởi đầu mới.",
   },
   {
-    text: "Collect moments, not things.",
-    translation: "Hãy lưu giữ những khoảnh khắc, không chỉ những món đồ.",
+    text: "Collect moments, not things",
+    translation: "Hãy lưu giữ những khoảnh khắc, không chỉ những món đồ",
   },
   {
-    text: "Bloom at your own pace.",
-    translation: "Hãy nở hoa theo nhịp điệu của riêng mình.",
+    text: "Bloom at your own pace",
+    translation: "Hãy nở hoa theo nhịp điệu của riêng mình",
   },
   {
-    text: "Somewhere, something wonderful is waiting.",
+    text: "Somewhere, something wonderful is waiting",
     translation: "Ở đâu đó, những điều tuyệt vời đang chờ đợi.",
   },
   {
-    text: "Let life surprise you.",
+    text: "Let life surprise you",
     translation: "Hãy để cuộc sống mang đến những bất ngờ.",
   },
   {
-    text: "You deserve all the little things that make you happy.",
+    text: "You deserve all the little things that make you happy",
     translation: "Em xứng đáng với tất cả những điều nhỏ bé khiến em hạnh phúc.",
   },
   {
-    text: "Take your time. Beautiful things take time.",
+    text: "Take your time. Beautiful things take time",
     translation: "Cứ từ từ thôi. Những điều đẹp đẽ luôn cần thời gian.",
   },
 ];
 
 const DEFAULT_MUSIC = {
   morning: {
-    src: "https://ik.imagekit.io/7a7njhuhn/M%E1%BB%98T-TRI%E1%BB%86U-LIKE-x-LE-TOUR-DE-TRANCE-%C4%90EN-x-ORJAN-NILSEN-VIETZ-REMIX.m4a",
-    title: "MỘT TRIỆU LIKE x LE TOUR DE TRANCE (ĐEN x ORJAN NILSEN)",
+    src: "https://ik.imagekit.io/7a7njhuhn/J-Fla-My-Year-in-Stars-Merry-Christmas.m4a",
+    title: "My Year In Stars Merry Christmas",
     artist: "Daily Moments",
   },
-  noon: {
-    src: "https://ik.imagekit.io/7a7njhuhn/%C4%90%E1%BA%A1i-s%C6%A1n-Ng%E1%BB%8Dn-n%C3%BAi-l%E1%BB%9Bn-V%C6%B0%C6%A1ng-Du%E1%BB%87-Tr%C3%A1c-%E5%A4%A7%E5%B1%B1-%E7%8E%8B%E7%9D%BF%E5%8D%93_006_128k.m4a",
-    title: "Đại Sơn - Vương Duệ Trác | 大山 - 王睿卓",
+  noon : {
+    src: "https://ik.imagekit.io/7a7njhuhn/ytsaveto-j-fla-feliz-navidad-.mp3",
+    title: "Feliz Navidad",
     artist: "Daily Moments",
   },
-  evening: {
-    src: "https://ik.imagekit.io/7a7njhuhn/Dragostea-Din-Tei-Bimonte-Best-EDM-Music-Gaming-Hot-Music-TikTok-MSBB_006_128k.m4a",
-    title: "Dragostea Din Tei - Bimonte",
+  evening : {
+    src: "https://ik.imagekit.io/7a7njhuhn/We-Wish-You-a-Merry-Christmas-Classic-Country-70s-Christmas-Country-Music_008_256k.m4a",
+    title: "We Wish You a Merry Christmas",
     artist: "Daily Moments",
   },
-    lateNight: {
-    src: "https://ik.imagekit.io/7a7njhuhn/Hello-em-c%C3%B3-kh%E1%BB%8Fe-kh%C3%B4ng.m4a",
-    title: "Hello em có khỏe không ? - Dfoxie37 & Myhoa & Tuann",
+   lateNight : {
+    src: "https://ik.imagekit.io/7a7njhuhn/Silent-Night-Lyrics-Beautiful-Christmas-Carol-to-Sing-Along.m4a",
+    title: "Silent Night",
     artist: "Daily Moments",
   },
 };
@@ -352,14 +354,14 @@ const toggleMusic = async () => {
 
   if (!now || !dateParts) {
     return (
-      <section className="flex h-[70dvh] w-full items-center justify-center bg-black">
+      <section className="flex min-h-[70dvh] w-full items-center justify-center bg-black">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/20 border-t-pink-200" />
       </section>
     );
   }
 
   return (
-    <section className="relative isolate flex h-[70dvh] w-full flex-col overflow-hidden bg-black text-white">
+    <section className="relative isolate flex min-h-[70dvh] w-full flex-col overflow-hidden bg-black text-white">
 
       {/* VIDEO BACKGROUND */}
       <video
@@ -376,10 +378,10 @@ const toggleMusic = async () => {
       {/* BLACK OVERLAY */}
       <div className="absolute inset-0 -z-10 bg-gradient-to-b from-black/45 via-black/30 to-black/75" />
 
-      <div className="absolute inset-0 -z-10 bg-black/10" />
+      <div className="absolute inset-0 -z-10 bg-black/20" />
 
       {/* CONTENT CONTAINER */}
-      <div className="relative mx-auto flex h-full w-full max-w-[1400px] flex-col px-5 py-4 sm:px-10 sm:py-5 lg:px-16">
+      <div className="relative mx-auto flex w-full max-w-[1400px] flex-col px-5 py-4 sm:px-10 sm:py-5 lg:px-16">
 
 
       {/* DATE - UPCOMING EVENT - CLOCK */}
@@ -457,15 +459,15 @@ const toggleMusic = async () => {
             })}
           </div>
 
-          <span className="text-[7px] uppercase tracking-[2px] text-pink-200/80 sm:text-[9px] sm:tracking-[3px]">
-            Create wonderful things of your own.
-          </span>
+          <blockquote className="text-[7px] uppercase tracking-[2px] text-pink-200/80 sm:text-[12px] sm:tracking-[5px]">
+             “{quote.text}”
+          </blockquote>
         </div>
       </div>
 
 
         {/* MAIN CONTENT AREA */}
-        <div className="flex min-h-0 flex-1 flex-col items-center justify-evenly gap-2 py-3 text-center">
+        <div className="flex w-full flex-col items-center gap-6 py-6 text-center">
 
           {/* GREETING */}
           <div className="flex shrink-0 flex-col items-center gap-2">
@@ -474,11 +476,11 @@ const toggleMusic = async () => {
               A LITTLE MESSAGE FOR YOU
             </span> */}
 
-            <h1 className="font-serif text-2xl font-normal italic leading-snug text-white drop-shadow-lg sm:text-3xl lg:text-4xl">
+            {/* <h1 className="font-serif text-2xl font-normal italic leading-snug text-white drop-shadow-lg sm:text-3xl lg:text-4xl">
               Chào em bé
               <br />
               Hôm nay em bé thích gì nè?
-            </h1>
+            </h1> */}
 
             <div className="flex items-center gap-3 text-pink-200">
               <span className="h-px w-8 bg-pink-200/50" />
@@ -488,21 +490,28 @@ const toggleMusic = async () => {
           </div>
 
           {/* DAILY QUOTE */}
-          <div className="flex w-full max-w-[650px] shrink-0 flex-col items-center gap-1 px-2">
+          {/* <div className="flex w-full max-w-[650px] shrink-0 flex-col items-center gap-1 px-2">
 
-            <blockquote className="font-serif text-xs italic leading-relaxed text-white drop-shadow-md sm:text-base lg:text-lg">
+            <blockquote className="font-serif text-xs italic leading-relaxed text-white drop-shadow-md sm:text-2xl lg:text-3xl">
               “{quote.text}”
             </blockquote>
 
-            <p className="text-[9px] font-light leading-relaxed text-white/80 sm:text-xs">
+            <p className="text-[9px] font-light leading-relaxed text-white/80 sm:text-base lg:text-lg">
               {quote.translation}
             </p>
-          </div>
+          </div> */}
 
         </div>
+        {/* List product special day */}
+         {upcomingEvent && (
+          <SpecialProductList
+            category={'qua-tang'}
+            title={`Merry Christmas`}
+          />
+        )}
 
         {/* MUSIC PLAYER */}
-        <div className="mx-auto w-full max-w-[540px] shrink-0">
+        <div className="mx-auto w-full max-w-[540px] shrink-0 my-10">
 
         <audio
           ref={audioRef}
@@ -604,6 +613,8 @@ const toggleMusic = async () => {
           
           </div>
         </div>
+
+
 
       </div>
     </section>

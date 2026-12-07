@@ -79,7 +79,7 @@ export default function RootLayout({
         {children}
 
         {/* GLOBAL PWA INSTALL PROMPT */}
-        <InstallPrompt />
+        {/* <InstallPrompt /> */}
 
         {/* <!-- Google tag (gtag.js) --> */}
         <Script
