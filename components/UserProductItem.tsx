@@ -562,6 +562,7 @@ export default function UserProductItem({
                       })) ?? [],
 
                       strengths: product.benefits.split(".") ?? [],
+                      limitations: product.limitations?.split(".") ?? [],
 
                     },
 
