@@ -1,6 +1,6 @@
 import { sql } from "@/lib/db"
-import { cookies, headers } from "next/headers"
 import { Product, Tag, ProductFilter, ProductReview, ProductIngredient  } from "@/types/product"
+import { requireAdmin } from "@/lib/auth/admin"
 
 // --- Update product ---
 const updateProduct = async (id: number, body: Product) => {
@@ -401,33 +401,12 @@ export async function PUT(
   req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  const auth = await requireAdmin()
+  if (!auth.authenticated) return auth.response
+
   try {
     const { id } = await context.params
     const productId = Number(id)
-
-    const [cookieStore, headerList] = await Promise.all([cookies(), headers()])
-    const sessionToken = cookieStore.get("admin_session")?.value
-    const deviceId = headerList.get("device-id")
-  
-    if (!sessionToken || !deviceId) {
-      return Response.json({ error: "Unauthorized" }, { status: 401 })
-    }
-
-    const session = await sql`
-      SELECT admin_username FROM admin_sessions
-      WHERE session_token = ${sessionToken}
-        AND device_id = ${deviceId}
-        AND expires_at > NOW()
-      LIMIT 1
-    `
-    if (session.length === 0) return Response.json({ error: "Invalid session" }, { status: 403 })
-
-    const admin = await sql`
-      SELECT username FROM admin_users
-      WHERE username = ${session[0].admin_username}
-      LIMIT 1
-    `
-    if (admin.length === 0) return Response.json({ error: "Not admin" }, { status: 403 })
 
     const body: Product = await req.json()
     if (!body) return Response.json({ error: "Invalid body" }, { status: 400 })

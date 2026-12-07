@@ -3,25 +3,48 @@ export const runtime = "nodejs";
 import { sql } from "@/lib/db";
 import { cookies, headers } from "next/headers";
 import crypto from "crypto";
+import {
+  authenticateAdminCredentials,
+  createAdminSession,
+} from "@/lib/auth/admin-login.mjs";
+import {
+  INVALID_ADMIN_CREDENTIALS,
+  isValidAdminLoginInput,
+} from "@/lib/auth/admin-password.mjs";
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
 export async function POST(req: Request) {
   try {
-    const { username, password, deviceId } = await req.json();
-
-    // Lấy user
-    const users = await sql`
-      SELECT * FROM admin_users WHERE username = ${username}
-    `;
-
-    if (!users.length) {
-      return Response.json({ error: "User not found" });
+    let payload: unknown;
+    try {
+      payload = await req.json();
+    } catch {
+      return Response.json(INVALID_ADMIN_CREDENTIALS, { status: 401 });
     }
 
-    const user = users[0];
+    if (!isRecord(payload)) {
+      return Response.json(INVALID_ADMIN_CREDENTIALS, { status: 401 });
+    }
 
-    const valid = password === user.password_hash;
-    if (!valid) {
-      return Response.json({ error: "Wrong Password" });
+    const username = payload.username;
+    const password = payload.password;
+    const deviceId =
+      typeof payload.deviceId === "string" ? payload.deviceId : "";
+
+    if (
+      typeof username !== "string" ||
+      typeof password !== "string" ||
+      !isValidAdminLoginInput(username, password)
+    ) {
+      return Response.json(INVALID_ADMIN_CREDENTIALS, { status: 401 });
+    }
+
+    const admin = await authenticateAdminCredentials(sql, username, password);
+    if (!admin) {
+      return Response.json(INVALID_ADMIN_CREDENTIALS, { status: 401 });
     }
 
     const sessionToken = crypto.randomUUID();
@@ -31,31 +54,14 @@ export async function POST(req: Request) {
     const ip = headerList.get("x-forwarded-for") || "unknown";
     const expires = new Date(Date.now() + 1000 * 60 * 60 * 24 * 7); // 7 ngày
 
-    // Kiểm tra session cũ
-    const oldSessions = await sql`
-      SELECT id FROM admin_sessions
-      WHERE id = ${user.id} AND device_id = ${deviceId}
-    `;
-
-    if (oldSessions.length) {
-      // Update session cũ
-      await sql`
-        UPDATE admin_sessions
-        SET session_token = ${sessionToken},
-            user_agent = ${userAgent},
-            ip_address = ${ip},
-            expires_at = ${expires}
-        WHERE id = ${user.id} AND device_id = ${deviceId}
-      `;
-    } else {
-      // Insert session mới
-      await sql`
-        INSERT INTO admin_sessions
-        (admin_username, session_token, device_id, user_agent, ip_address, expires_at)
-        VALUES
-        (${username}, ${sessionToken}, ${deviceId}, ${userAgent}, ${ip}, ${expires})
-      `;
-    }
+    await createAdminSession(sql, {
+      username: admin.username,
+      sessionToken,
+      deviceId,
+      userAgent,
+      ipAddress: ip,
+      expiresAt: expires,
+    });
 
     const cookieStore = await cookies();
     cookieStore.set("admin_session", sessionToken, {
@@ -66,11 +72,17 @@ export async function POST(req: Request) {
     });
 
     return Response.json({ success: true });
-  } catch (err) {
-    console.error(err);
-    return Response.json({
-      success: false,
-      error: "Server error",
-    });
+  } catch (error) {
+    console.error(
+      "ADMIN_LOGIN_ERROR:",
+      error instanceof Error ? error.name : "UnknownError"
+    );
+    return Response.json(
+      {
+        success: false,
+        error: "Server error",
+      },
+      { status: 500 }
+    );
   }
 }

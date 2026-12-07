@@ -278,6 +278,16 @@ async function handleSubmit() {
       body: JSON.stringify(product),
     })
 
+    if (res.status === 401) {
+      alert("Phiên quản trị không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.")
+      return
+    }
+
+    if (res.status === 403) {
+      alert("Bạn không có quyền thực hiện thao tác này.")
+      return
+    }
+
     const data = await res.json()
 
     if (!res.ok || !data.success) {

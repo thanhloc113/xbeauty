@@ -450,7 +450,6 @@ export default function EditProductModal({
 
         headers: {
           "Content-Type": "application/json",
-          "device-id": localStorage.getItem("device-id") || ""
         },
 
         body: JSON.stringify({
@@ -458,6 +457,16 @@ export default function EditProductModal({
           inci_name: newIngredientInci.trim() || null,
         }),
       })
+
+      if (res.status === 401) {
+        alert("Phiên quản trị không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.")
+        return
+      }
+
+      if (res.status === 403) {
+        alert("Bạn không có quyền thực hiện thao tác này.")
+        return
+      }
 
       const data = await res.json()
 

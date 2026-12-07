@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { sql } from "@/lib/db"
+import { requireAdmin } from "@/lib/auth/admin"
 
 
 // ✅ GET single review (kèm caption)
@@ -36,6 +37,8 @@ export async function PUT(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const auth = await requireAdmin()
+  if (!auth.authenticated) return auth.response
 
   const body = await req.json()
   const { media_url, media_type, caption } = body
@@ -78,6 +81,9 @@ export async function DELETE(
   req: NextRequest,
    { params }: { params: Promise<{ id: string }> }
 ) {
+  const auth = await requireAdmin()
+  if (!auth.authenticated) return auth.response
+
   const { id } = await params;
   // lấy product_id trước khi xoá
   const existing = await sql`

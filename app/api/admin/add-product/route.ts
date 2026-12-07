@@ -2,8 +2,12 @@
 import { NextRequest, NextResponse } from "next/server"
 import { sql } from "@/lib/db"
 import { Product } from "@/types/product"
+import { requireAdmin } from "@/lib/auth/admin"
 
 export async function POST(req: NextRequest) {
+  const auth = await requireAdmin()
+  if (!auth.authenticated) return auth.response
+
   try {
     const body: Product = await req.json()
 

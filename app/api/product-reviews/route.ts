@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { sql } from "@/lib/db"
+import { requireAdmin } from "@/lib/auth/admin"
 
 
 // ✅ GET: lấy full data (caption + list media)
@@ -42,6 +43,9 @@ export async function GET(req: NextRequest) {
 
 // ✅ POST: update full (caption + list media)
 export async function POST(req: NextRequest) {
+  const auth = await requireAdmin()
+  if (!auth.authenticated) return auth.response
+
   const body = await req.json()
 
   const { product_id, caption, reviews } = body
