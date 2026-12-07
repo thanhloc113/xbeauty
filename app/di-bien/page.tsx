@@ -4,9 +4,7 @@ import Footer from "@/components/Footer";
 import VideoSlide from "@/components/VideoSlider";
 import { SeaVideo } from "@/data/products";
 import OceanCard from "@/components/OceanCard";
-
-
-
+import SlideShow from "@/components/SlideShow";
 
 export default function DiBien() {
   return (
@@ -25,12 +23,19 @@ export default function DiBien() {
         <WeatherCard />
       </div> */}
 
-      <div className="mx-auto flex w-full max-w-5xl justify-center mt-5 mb-20">
+      <div className="mx-auto flex w-full max-w-6xl justify-center mt-5 mb-20">
         <OceanCard/>
-
       </div>
       
- 
+      <div className="mx-auto flex w-full max-w-6xl justify-center mt-5 mb-20">
+          <SlideShow
+            type="makeup"
+            category={'kem_chong_nang'}
+            title={`Đừng Quên Kem Chống Nắng Khi Đi Biển`}
+            intro="Biển, cát và mặt bê tông có thể phản xạ tia UV ngay cả khi ngồi trong bóng râm. Vì thế việc bôi kem chống nắng không chỉ giúp bảo vệ da toàn diện mà còn có thể hạn chế các vấn đề về lão hóa da"
+          />
+      </div>
+
 
       <Footer />
 
