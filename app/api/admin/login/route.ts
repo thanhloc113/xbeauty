@@ -11,12 +11,22 @@ import {
   INVALID_ADMIN_CREDENTIALS,
   isValidAdminLoginInput,
 } from "@/lib/auth/admin-password.mjs";
+import {
+  ADMIN_SESSION_COOKIE_NAME,
+  createAdminSessionExpiresAt,
+  getAdminSessionCookieOptions,
+} from "@/lib/auth/admin-session-cookie.mjs"
+import { isSameOriginRequest } from "@/lib/auth/admin-sessions.mjs"
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 export async function POST(req: Request) {
+  if (!isSameOriginRequest(req)) {
+    return Response.json({ error: "Forbidden" }, { status: 403 })
+  }
+
   try {
     let payload: unknown;
     try {
@@ -52,7 +62,7 @@ export async function POST(req: Request) {
     const headerList = await headers();
     const userAgent = headerList.get("user-agent") || "unknown";
     const ip = headerList.get("x-forwarded-for") || "unknown";
-    const expires = new Date(Date.now() + 1000 * 60 * 60 * 24 * 7); // 7 ngày
+    const expires = createAdminSessionExpiresAt()
 
     await createAdminSession(sql, {
       username: admin.username,
@@ -64,12 +74,11 @@ export async function POST(req: Request) {
     });
 
     const cookieStore = await cookies();
-    cookieStore.set("admin_session", sessionToken, {
-      httpOnly: true,
-      secure: true,
-      path: "/",
-      expires,
-    });
+    cookieStore.set(
+      ADMIN_SESSION_COOKIE_NAME,
+      sessionToken,
+      getAdminSessionCookieOptions(expires)
+    )
 
     return Response.json({ success: true });
   } catch (error) {

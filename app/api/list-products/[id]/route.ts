@@ -1,6 +1,7 @@
 import { sql } from "@/lib/db"
 import { Product, Tag, ProductFilter, ProductReview, ProductIngredient  } from "@/types/product"
 import { requireAdmin } from "@/lib/auth/admin"
+import { isSameOriginRequest } from "@/lib/auth/admin-sessions.mjs"
 
 // --- Update product ---
 const updateProduct = async (id: number, body: Product) => {
@@ -401,6 +402,10 @@ export async function PUT(
   req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  if (!isSameOriginRequest(req)) {
+    return Response.json({ error: "Forbidden" }, { status: 403 })
+  }
+
   const auth = await requireAdmin()
   if (!auth.authenticated) return auth.response
 

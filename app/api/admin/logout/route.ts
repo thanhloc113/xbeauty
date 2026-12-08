@@ -6,15 +6,18 @@ import {
   isSameOriginRequest,
   logoutAdminSession,
 } from "@/lib/auth/admin-sessions.mjs"
+import {
+  ADMIN_SESSION_COOKIE_NAME,
+  getExpiredAdminSessionCookieOptions,
+} from "@/lib/auth/admin-session-cookie.mjs"
 
 function clearedSessionResponse() {
   const response = new NextResponse(null, { status: 204 })
-  response.cookies.set("admin_session", "", {
-    httpOnly: true,
-    secure: true,
-    path: "/",
-    expires: new Date(0),
-  })
+  response.cookies.set(
+    ADMIN_SESSION_COOKIE_NAME,
+    "",
+    getExpiredAdminSessionCookieOptions()
+  )
   return response
 }
 

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { sql } from "@/lib/db"
 import { requireAdmin } from "@/lib/auth/admin"
+import { isSameOriginRequest } from "@/lib/auth/admin-sessions.mjs"
 
 
 // ✅ GET: lấy full data (caption + list media)
@@ -43,6 +44,10 @@ export async function GET(req: NextRequest) {
 
 // ✅ POST: update full (caption + list media)
 export async function POST(req: NextRequest) {
+  if (!isSameOriginRequest(req)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+  }
+
   const auth = await requireAdmin()
   if (!auth.authenticated) return auth.response
 
