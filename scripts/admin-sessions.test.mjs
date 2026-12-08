@@ -26,57 +26,194 @@ function createFakeSql(result = []) {
   return { sql, statements }
 }
 
+function withOriginEnvironment(overrides, callback) {
+  const keys = ["VERCEL_ENV", "NODE_ENV", "ADMIN_ALLOWED_ORIGINS"]
+  const originalValues = new Map(
+    keys.map((key) => [key, process.env[key]])
+  )
+
+  for (const key of keys) {
+    if (Object.hasOwn(overrides, key)) {
+      if (overrides[key] === undefined) {
+        delete process.env[key]
+      } else {
+        process.env[key] = overrides[key]
+      }
+    } else {
+      delete process.env[key]
+    }
+  }
+
+  try {
+    return callback()
+  } finally {
+    for (const [key, value] of originalValues) {
+      if (value === undefined) {
+        delete process.env[key]
+      } else {
+        process.env[key] = value
+      }
+    }
+  }
+}
+
+function requestWithOrigin(origin) {
+  const headers = origin ? { origin } : undefined
+  return new Request("https://internal-preview.invalid/api/admin/test", {
+    headers,
+  })
+}
+
 test("Origin validation uses explicit trusted origins, not request or proxy host headers", () => {
-  assert.equal(
-    isSameOriginRequest(
-      new Request("https://internal-proxy.invalid/api/admin/logout", {
-        headers: {
-          origin: "https://dearmydarling.com",
-          host: "internal-proxy.invalid",
-          "x-forwarded-host": "attacker.example",
-          "x-forwarded-proto": "http",
-        },
-      })
-    ),
-    true
+  withOriginEnvironment(
+    { VERCEL_ENV: "production", NODE_ENV: "production" },
+    () => {
+      assert.equal(
+        isSameOriginRequest(
+          new Request("https://internal-proxy.invalid/api/admin/logout", {
+            headers: {
+              origin: "https://dearmydarling.com",
+              host: "internal-proxy.invalid",
+              "x-forwarded-host": "attacker.example",
+              "x-forwarded-proto": "http",
+            },
+          })
+        ),
+        true
+      )
+      assert.equal(
+        isSameOriginRequest(
+          new Request("https://dearmydarling.com/api/admin/logout", {
+            headers: { origin: "https://attacker.example" },
+          })
+        ),
+        false
+      )
+      assert.equal(
+        isSameOriginRequest(
+          new Request("https://dearmydarling.com/api/admin/logout", {
+            headers: { origin: "https://dearmydarling.com.attacker.example" },
+          })
+        ),
+        false
+      )
+      assert.equal(
+        isSameOriginRequest(
+          new Request("https://dearmydarling.com/api/admin/logout", {
+            headers: { origin: "https://dearmydarling.com/" },
+          })
+        ),
+        false
+      )
+      assert.equal(
+        isSameOriginRequest(
+          new Request("https://dearmydarling.com/api/admin/logout", {
+            headers: { origin: "http://dearmydarling.com" },
+          })
+        ),
+        false
+      )
+      assert.equal(
+        isSameOriginRequest(
+          new Request("https://dearmydarling.com/api/admin/logout")
+        ),
+        false
+      )
+    }
   )
-  assert.equal(
-    isSameOriginRequest(
-      new Request("https://dearmydarling.com/api/admin/logout", {
-        headers: { origin: "https://attacker.example" },
-      })
-    ),
-    false
+})
+
+test("Preview accepts only configured HTTPS origins", () => {
+  withOriginEnvironment(
+    {
+      VERCEL_ENV: "preview",
+      NODE_ENV: "production",
+      ADMIN_ALLOWED_ORIGINS:
+        "https://preview-one.vercel.app,https://preview-two.example",
+    },
+    () => {
+      assert.equal(
+        isSameOriginRequest(requestWithOrigin("https://preview-one.vercel.app")),
+        true
+      )
+      assert.equal(
+        isSameOriginRequest(requestWithOrigin("https://unlisted.vercel.app")),
+        false
+      )
+      assert.equal(
+        isSameOriginRequest(requestWithOrigin("http://preview-one.vercel.app")),
+        false
+      )
+      assert.equal(isSameOriginRequest(requestWithOrigin(null)), false)
+    }
   )
-  assert.equal(
-    isSameOriginRequest(
-      new Request("https://dearmydarling.com/api/admin/logout", {
-        headers: { origin: "https://dearmydarling.com.attacker.example" },
-      })
-    ),
-    false
+})
+
+test("Preview rejects wildcard and non-origin ADMIN_ALLOWED_ORIGINS entries", () => {
+  const invalidConfigurations = [
+    "https://*.vercel.app",
+    "https://preview.vercel.app/path",
+    "https://preview.vercel.app?query=1",
+    "https://preview.vercel.app#fragment",
+    "http://preview.vercel.app",
+    "https://preview.vercel.app,,https://another-preview.vercel.app",
+  ]
+
+  for (const configuredOrigins of invalidConfigurations) {
+    withOriginEnvironment(
+      {
+        VERCEL_ENV: "preview",
+        NODE_ENV: "production",
+        ADMIN_ALLOWED_ORIGINS: configuredOrigins,
+      },
+      () => {
+        assert.equal(
+          isSameOriginRequest(requestWithOrigin("https://preview.vercel.app")),
+          false,
+          `must reject invalid configuration: ${configuredOrigins}`
+        )
+      }
+    )
+  }
+})
+
+test("Production canonical origin cannot be expanded by preview configuration", () => {
+  withOriginEnvironment(
+    {
+      VERCEL_ENV: "production",
+      NODE_ENV: "production",
+      ADMIN_ALLOWED_ORIGINS: "https://preview.vercel.app",
+    },
+    () => {
+      assert.equal(
+        isSameOriginRequest(requestWithOrigin("https://dearmydarling.com")),
+        true
+      )
+      assert.equal(
+        isSameOriginRequest(requestWithOrigin("https://preview.vercel.app")),
+        false
+      )
+    }
   )
-  assert.equal(
-    isSameOriginRequest(
-      new Request("https://dearmydarling.com/api/admin/logout", {
-        headers: { origin: "https://dearmydarling.com/" },
-      })
-    ),
-    false
-  )
-  assert.equal(
-    isSameOriginRequest(
-      new Request("https://dearmydarling.com/api/admin/logout", {
-        headers: { origin: "http://dearmydarling.com" },
-      })
-    ),
-    false
-  )
-  assert.equal(
-    isSameOriginRequest(
-      new Request("https://dearmydarling.com/api/admin/logout")
-    ),
-    false
+})
+
+test("Development retains only the two explicit localhost origins", () => {
+  withOriginEnvironment(
+    { NODE_ENV: "development", VERCEL_ENV: undefined },
+    () => {
+      assert.equal(
+        isSameOriginRequest(requestWithOrigin("http://localhost:3000")),
+        true
+      )
+      assert.equal(
+        isSameOriginRequest(requestWithOrigin("http://127.0.0.1:3000")),
+        true
+      )
+      assert.equal(
+        isSameOriginRequest(requestWithOrigin("http://localhost:3001")),
+        false
+      )
+    }
   )
 })
 
