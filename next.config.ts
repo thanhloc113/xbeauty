@@ -11,7 +11,7 @@ const nextConfig: NextConfig = {
             value: "www.dearmydarling.vercel.app",
           },
         ],
-        destination: "https://www.dearmydarling.com/:path*",
+        destination: "https://dearmydarling.vercel.app/:path*",
         permanent: true,
       },
       {
