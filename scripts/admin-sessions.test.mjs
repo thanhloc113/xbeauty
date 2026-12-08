@@ -1,5 +1,7 @@
 import assert from "node:assert/strict"
+import { readFile } from "node:fs/promises"
 import test from "node:test"
+import { NextResponse } from "next/server.js"
 import {
   isSameOriginRequest,
   listAdminSessions,
@@ -7,6 +9,12 @@ import {
   revokeAdminSession,
   revokeOtherAdminSessions,
 } from "../lib/auth/admin-sessions.mjs"
+import {
+  ADMIN_SESSION_COOKIE_NAME,
+  createAdminSessionExpiresAt,
+  getAdminSessionCookieOptions,
+  getExpiredAdminSessionCookieOptions,
+} from "../lib/auth/admin-session-cookie.mjs"
 
 function createFakeSql(result = []) {
   const statements = []
@@ -18,11 +26,16 @@ function createFakeSql(result = []) {
   return { sql, statements }
 }
 
-test("same-origin state changes require an exact matching Origin", () => {
+test("Origin validation uses explicit trusted origins, not request or proxy host headers", () => {
   assert.equal(
     isSameOriginRequest(
-      new Request("https://dearmydarling.com/api/admin/logout", {
-        headers: { origin: "https://dearmydarling.com" },
+      new Request("https://internal-proxy.invalid/api/admin/logout", {
+        headers: {
+          origin: "https://dearmydarling.com",
+          host: "internal-proxy.invalid",
+          "x-forwarded-host": "attacker.example",
+          "x-forwarded-proto": "http",
+        },
       })
     ),
     true
@@ -37,10 +50,151 @@ test("same-origin state changes require an exact matching Origin", () => {
   )
   assert.equal(
     isSameOriginRequest(
+      new Request("https://dearmydarling.com/api/admin/logout", {
+        headers: { origin: "https://dearmydarling.com.attacker.example" },
+      })
+    ),
+    false
+  )
+  assert.equal(
+    isSameOriginRequest(
+      new Request("https://dearmydarling.com/api/admin/logout", {
+        headers: { origin: "https://dearmydarling.com/" },
+      })
+    ),
+    false
+  )
+  assert.equal(
+    isSameOriginRequest(
+      new Request("https://dearmydarling.com/api/admin/logout", {
+        headers: { origin: "http://dearmydarling.com" },
+      })
+    ),
+    false
+  )
+  assert.equal(
+    isSameOriginRequest(
       new Request("https://dearmydarling.com/api/admin/logout")
     ),
     false
   )
+})
+
+test("all state-changing admin handlers validate Origin before authentication", async () => {
+  const handlers = [
+    ["../app/api/admin/login/route.ts", "POST", "req"],
+    ["../app/api/admin/logout/route.ts", "POST", "request"],
+    ["../app/api/admin/add-product/route.ts", "POST", "req"],
+    ["../app/api/admin/sessions/[id]/route.ts", "DELETE", "request"],
+    ["../app/api/admin/sessions/revoke-others/route.ts", "POST", "request"],
+    ["../app/api/ingredients/route.ts", "POST", "req"],
+    ["../app/api/product-reviews/route.ts", "POST", "req"],
+    ["../app/api/product-reviews/[id]/route.ts", "PUT", "req"],
+    ["../app/api/product-reviews/[id]/route.ts", "DELETE", "req"],
+    ["../app/api/list-products/[id]/route.ts", "PUT", "req"],
+  ]
+
+  for (const [file, method, requestName] of handlers) {
+    const source = await readFile(new URL(file, import.meta.url), "utf8")
+    const handlerStart = source.indexOf(`export async function ${method}`)
+    assert.notEqual(handlerStart, -1, `${file} must export ${method}`)
+
+    const originCheck = source.indexOf(
+      `isSameOriginRequest(${requestName})`,
+      handlerStart
+    )
+    assert.notEqual(originCheck, -1, `${file} ${method} must validate Origin`)
+
+    const authCheck = source.indexOf("requireAdmin()", handlerStart)
+    if (authCheck !== -1) {
+      assert.ok(originCheck < authCheck, `${file} must validate Origin first`)
+    }
+  }
+})
+
+test("deployment config redirects www and pins Node.js 22", async () => {
+  const packageJson = JSON.parse(
+    await readFile(new URL("../package.json", import.meta.url), "utf8")
+  )
+  const packageLock = JSON.parse(
+    await readFile(new URL("../package-lock.json", import.meta.url), "utf8")
+  )
+  const nextConfig = await readFile(
+    new URL("../next.config.ts", import.meta.url),
+    "utf8"
+  )
+
+  assert.equal(packageJson.engines.node, "22.x")
+  assert.equal(packageLock.packages[""].engines.node, "22.x")
+  assert.match(nextConfig, /value:\s*"www\.dearmydarling\.com"/)
+  assert.match(
+    nextConfig,
+    /destination:\s*"https:\/\/dearmydarling\.com\/:path\*"/
+  )
+})
+
+test("admin session creation and deletion use compatible cookie attributes", () => {
+  const now = Date.parse("2030-01-01T00:00:00.000Z")
+  const expires = createAdminSessionExpiresAt(now)
+  const creationOptions = getAdminSessionCookieOptions(expires)
+  const deletionOptions = getExpiredAdminSessionCookieOptions()
+
+  assert.equal(ADMIN_SESSION_COOKIE_NAME, "admin_session")
+  assert.equal(expires.getTime() - now, 7 * 24 * 60 * 60 * 1000)
+  assert.deepEqual(creationOptions, {
+    httpOnly: true,
+    secure: true,
+    sameSite: "lax",
+    path: "/",
+    expires,
+  })
+  assert.deepEqual(deletionOptions, {
+    httpOnly: true,
+    secure: true,
+    sameSite: "lax",
+    path: "/",
+    expires: new Date(0),
+  })
+  assert.deepEqual(
+    {
+      httpOnly: deletionOptions.httpOnly,
+      secure: deletionOptions.secure,
+      sameSite: deletionOptions.sameSite,
+      path: deletionOptions.path,
+    },
+    {
+      httpOnly: creationOptions.httpOnly,
+      secure: creationOptions.secure,
+      sameSite: creationOptions.sameSite,
+      path: creationOptions.path,
+    }
+  )
+
+  const creationResponse = new NextResponse(null)
+  creationResponse.cookies.set(
+    ADMIN_SESSION_COOKIE_NAME,
+    "fake-session-value",
+    creationOptions
+  )
+  const creationHeader = creationResponse.headers.get("set-cookie")
+  assert.match(creationHeader, /Path=\//i)
+  assert.match(creationHeader, /HttpOnly/i)
+  assert.match(creationHeader, /Secure/i)
+  assert.match(creationHeader, /SameSite=Lax/i)
+  assert.doesNotMatch(creationHeader, /Domain=/i)
+
+  const deletionResponse = new NextResponse(null)
+  deletionResponse.cookies.set(
+    ADMIN_SESSION_COOKIE_NAME,
+    "",
+    deletionOptions
+  )
+  const deletionHeader = deletionResponse.headers.get("set-cookie")
+  assert.match(deletionHeader, /Path=\//i)
+  assert.match(deletionHeader, /HttpOnly/i)
+  assert.match(deletionHeader, /Secure/i)
+  assert.match(deletionHeader, /SameSite=Lax/i)
+  assert.match(deletionHeader, /Expires=Thu, 01 Jan 1970/i)
 })
 
 test("session listing is scoped to the authenticated admin and active sessions", async () => {
