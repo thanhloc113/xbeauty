@@ -1,4 +1,5 @@
 import ProductList from "@/components/ProductList"
+import AdminSessionManager from "@/components/AdminSessionManager"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import { sql } from "@/lib/db"
@@ -26,6 +27,7 @@ export default async function Page() {
 
   return (
     <main className="max-w-6xl mx-auto p-6">
+      <AdminSessionManager />
       <ProductList />
     </main>
   )
