@@ -28,8 +28,7 @@ export default function AdminLogin() {
 
         return btoa(JSON.stringify(data))
       }
-    //lưu lại thiết bị
-    localStorage.setItem("device-id", getDeviceInfo())
+    const deviceId = getDeviceInfo()
     
     const res = await fetch("/api/admin/login",{
       method:"POST",
@@ -37,7 +36,7 @@ export default function AdminLogin() {
       body:JSON.stringify({
         username,
         password,
-        deviceId: getDeviceInfo()
+        deviceId
       })
     })
 

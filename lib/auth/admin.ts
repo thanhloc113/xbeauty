@@ -2,6 +2,7 @@ import "server-only"
 
 import { cookies } from "next/headers"
 import { sql } from "@/lib/db"
+import { authorizeAdminSession } from "@/lib/auth/admin-session-auth.mjs"
 
 type AdminAuthResult =
   | {
@@ -18,34 +19,7 @@ export async function requireAdmin(): Promise<AdminAuthResult> {
     const cookieStore = await cookies()
     const sessionToken = cookieStore.get("admin_session")?.value
 
-    if (!sessionToken) {
-      return {
-        authenticated: false,
-        response: Response.json({ error: "Unauthorized" }, { status: 401 }),
-      }
-    }
-
-    const sessions = await sql`
-      SELECT session.admin_username
-      FROM admin_sessions AS session
-      INNER JOIN admin_users AS admin
-        ON admin.username = session.admin_username
-      WHERE session.session_token = ${sessionToken}
-        AND session.expires_at > NOW()
-      LIMIT 1
-    `
-
-    if (!sessions[0]) {
-      return {
-        authenticated: false,
-        response: Response.json({ error: "Unauthorized" }, { status: 401 }),
-      }
-    }
-
-    return {
-      authenticated: true,
-      admin: { username: sessions[0].admin_username },
-    }
+    return await authorizeAdminSession(sql, sessionToken)
   } catch (error) {
     console.error(
       "ADMIN_AUTH_ERROR:",

@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 type AdminSession = {
   id: string
@@ -97,11 +97,14 @@ async function getErrorMessage(response: Response) {
 }
 
 export default function AdminSessionManager() {
+  const [isOpen, setIsOpen] = useState(false)
   const [sessions, setSessions] = useState<AdminSession[]>([])
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(false)
   const [action, setAction] = useState<SessionAction>(null)
   const [error, setError] = useState("")
   const [message, setMessage] = useState("")
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const closeButtonRef = useRef<HTMLButtonElement>(null)
 
   const loadSessions = useCallback(async () => {
     setLoading(true)
@@ -127,9 +130,60 @@ export default function AdminSessionManager() {
     }
   }, [])
 
-  useEffect(() => {
+  function openManager() {
+    setError("")
+    setMessage("")
+    setIsOpen(true)
     void loadSessions()
-  }, [loadSessions])
+  }
+
+  function closeManager() {
+    setIsOpen(false)
+  }
+
+  useEffect(() => {
+    if (!isOpen) return
+
+    const previousFocus =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null
+    closeButtonRef.current?.focus()
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault()
+        setIsOpen(false)
+        return
+      }
+
+      if (event.key !== "Tab") return
+
+      const focusableElements =
+        dialogRef.current?.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      const firstElement = focusableElements?.[0]
+      const lastElement = focusableElements?.[focusableElements.length - 1]
+
+      if (!firstElement || !lastElement) {
+        event.preventDefault()
+        dialogRef.current?.focus()
+      } else if (event.shiftKey && document.activeElement === firstElement) {
+        event.preventDefault()
+        lastElement.focus()
+      } else if (!event.shiftKey && document.activeElement === lastElement) {
+        event.preventDefault()
+        firstElement.focus()
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown)
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown)
+      previousFocus?.focus()
+    }
+  }, [isOpen])
 
   async function revokeSession(session: AdminSession) {
     setAction(session.id)
@@ -221,111 +275,147 @@ export default function AdminSessionManager() {
   const busy = action !== null
 
   return (
-    <section
-      aria-labelledby="admin-sessions-title"
-      className="mb-8 space-y-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6"
-    >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 id="admin-sessions-title" className="text-xl font-semibold">
-            Phiên đăng nhập
-          </h1>
-          <p className="mt-1 text-sm text-gray-600">
-            Xem và quản lý các thiết bị đang đăng nhập tài khoản Admin.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => void loadSessions()}
-            disabled={loading || busy}
-            className="rounded-lg border px-3 py-2 text-sm disabled:opacity-50"
-          >
-            Tải lại
-          </button>
-          <button
-            type="button"
-            onClick={() => void revokeOthers()}
-            disabled={loading || busy || otherSessionCount === 0}
-            className="rounded-lg border border-amber-600 px-3 py-2 text-sm text-amber-800 disabled:opacity-50"
-          >
-            {action === "others"
-              ? "Đang đăng xuất..."
-              : "Đăng xuất tất cả thiết bị khác"}
-          </button>
-          <button
-            type="button"
-            onClick={() => void logoutCurrentSession()}
-            disabled={busy}
-            className="rounded-lg bg-red-600 px-3 py-2 text-sm text-white disabled:opacity-50"
-          >
-            {action === "logout" ? "Đang đăng xuất..." : "Đăng xuất"}
-          </button>
-        </div>
-      </div>
+    <section className="mb-8">
+      <button
+        type="button"
+        onClick={openManager}
+        className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium shadow-sm hover:bg-gray-50"
+      >
+        Quản lý phiên đăng nhập
+      </button>
 
-      {error && (
-        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
-          {error}
-        </p>
-      )}
-      {message && (
-        <p
-          role="status"
-          className="rounded-lg bg-green-50 p-3 text-sm text-green-700"
+      {isOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-6"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeManager()
+          }}
         >
-          {message}
-        </p>
-      )}
-
-      {loading ? (
-        <p aria-live="polite" className="py-4 text-sm text-gray-600">
-          Đang tải danh sách phiên...
-        </p>
-      ) : sessions.length === 0 ? (
-        <p className="py-4 text-sm text-gray-600">
-          Không tìm thấy phiên đăng nhập còn hiệu lực.
-        </p>
-      ) : (
-        <ul className="grid gap-3 md:grid-cols-2">
-          {sessions.map((session) => (
-            <li
-              key={session.id}
-              className="min-w-0 rounded-lg border border-gray-200 p-4"
-            >
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0 space-y-1">
-                  <p className="break-words font-medium">
-                    {describeDevice(session.user_agent)}
-                  </p>
-                  {session.is_current && (
-                    <span className="inline-block rounded-full bg-green-100 px-2 py-1 text-xs font-medium text-green-800">
-                      Thiết bị hiện tại
-                    </span>
-                  )}
-                  <p className="text-sm text-gray-600">
-                    Đăng nhập: {formatDate(session.created_at)}
-                  </p>
-                  <p className="text-sm text-gray-600">
-                    Hết hạn: {formatDate(session.expires_at)}
-                  </p>
-                </div>
-                {!session.is_current && (
-                  <button
-                    type="button"
-                    onClick={() => void revokeSession(session)}
-                    disabled={busy}
-                    className="shrink-0 rounded-lg border border-red-300 px-3 py-2 text-sm text-red-700 disabled:opacity-50"
-                  >
-                    {action === session.id
-                      ? "Đang thu hồi..."
-                      : "Đăng xuất thiết bị"}
-                  </button>
-                )}
+          <div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-sessions-title"
+            tabIndex={-1}
+            className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-xl bg-white p-4 shadow-xl sm:p-6"
+          >
+            <div className="mb-5 flex items-start justify-between gap-4">
+              <div>
+                <h2 id="admin-sessions-title" className="text-xl font-semibold">
+                  Quản lý phiên đăng nhập
+                </h2>
+                <p className="mt-1 text-sm text-gray-600">
+                  Xem và quản lý các thiết bị đang đăng nhập tài khoản Admin.
+                </p>
               </div>
-            </li>
-          ))}
-        </ul>
+              <button
+                ref={closeButtonRef}
+                type="button"
+                onClick={closeManager}
+                aria-label="Đóng quản lý phiên đăng nhập"
+                className="shrink-0 rounded-lg border border-gray-300 px-3 py-2 text-sm hover:bg-gray-50"
+              >
+                Đóng
+              </button>
+            </div>
+
+            <div className="mb-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => void loadSessions()}
+                disabled={loading || busy}
+                className="rounded-lg border px-3 py-2 text-sm disabled:opacity-50"
+              >
+                Tải lại
+              </button>
+              <button
+                type="button"
+                onClick={() => void revokeOthers()}
+                disabled={loading || busy || otherSessionCount === 0}
+                className="rounded-lg border border-amber-600 px-3 py-2 text-sm text-amber-800 disabled:opacity-50"
+              >
+                {action === "others"
+                  ? "Đang đăng xuất..."
+                  : "Đăng xuất tất cả thiết bị khác"}
+              </button>
+              <button
+                type="button"
+                onClick={() => void logoutCurrentSession()}
+                disabled={busy}
+                className="rounded-lg bg-red-600 px-3 py-2 text-sm text-white disabled:opacity-50"
+              >
+                {action === "logout" ? "Đang đăng xuất..." : "Đăng xuất"}
+              </button>
+            </div>
+
+            {error && (
+              <p
+                role="alert"
+                className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700"
+              >
+                {error}
+              </p>
+            )}
+            {message && (
+              <p
+                role="status"
+                className="mb-4 rounded-lg bg-green-50 p-3 text-sm text-green-700"
+              >
+                {message}
+              </p>
+            )}
+
+            {loading ? (
+              <p aria-live="polite" className="py-4 text-sm text-gray-600">
+                Đang tải danh sách phiên...
+              </p>
+            ) : sessions.length === 0 ? (
+              <p className="py-4 text-sm text-gray-600">
+                Không tìm thấy phiên đăng nhập còn hiệu lực.
+              </p>
+            ) : (
+              <ul className="grid gap-3 md:grid-cols-2">
+                {sessions.map((session) => (
+                  <li
+                    key={session.id}
+                    className="min-w-0 rounded-lg border border-gray-200 p-4"
+                  >
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="min-w-0 space-y-1">
+                        <p className="break-words font-medium">
+                          {describeDevice(session.user_agent)}
+                        </p>
+                        {session.is_current && (
+                          <span className="inline-block rounded-full bg-green-100 px-2 py-1 text-xs font-medium text-green-800">
+                            Thiết bị hiện tại
+                          </span>
+                        )}
+                        <p className="text-sm text-gray-600">
+                          Đăng nhập: {formatDate(session.created_at)}
+                        </p>
+                        <p className="text-sm text-gray-600">
+                          Hết hạn: {formatDate(session.expires_at)}
+                        </p>
+                      </div>
+                      {!session.is_current && (
+                        <button
+                          type="button"
+                          onClick={() => void revokeSession(session)}
+                          disabled={busy}
+                          className="shrink-0 rounded-lg border border-red-300 px-3 py-2 text-sm text-red-700 disabled:opacity-50"
+                        >
+                          {action === session.id
+                            ? "Đang thu hồi..."
+                            : "Đăng xuất thiết bị"}
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
       )}
     </section>
   )
