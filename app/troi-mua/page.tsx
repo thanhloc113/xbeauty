@@ -90,7 +90,7 @@ const handleSelectVideo = (video : Film) => {
             </h2>
 
             <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-              Chọn một bộ phim mà em muốn xem nhé
+              Chọn một bộ phim mà em muốn xem nhé!
             </p>
           </div>
 
