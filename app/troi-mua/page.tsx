@@ -86,11 +86,11 @@ const handleSelectVideo = (video : Film) => {
 
           <div className="mb-5">
             <h2 className="text-xl font-bold text-white md:text-2xl">
-              Một chút thư giãn sau ngày dài làm việc mệt mỏi.
+              Một chút thư giãn sau ngày dài làm việc mệt mỏi
             </h2>
 
             <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-              Chọn một bộ phim mà em muốn xem nhé.
+              Chọn một bộ phim mà em muốn xem nhé
             </p>
           </div>
 
