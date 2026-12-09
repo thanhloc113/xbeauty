@@ -14,17 +14,6 @@ const nextConfig: NextConfig = {
         destination: "https://dearmydarling.vercel.app/:path*",
         permanent: true,
       },
-      {
-        source: "/:path*",
-        has: [
-          {
-            type: "host",
-            value: "www.dearmydarling.com",
-          },
-        ],
-        destination: "https://dearmydarling.com/:path*",
-        permanent: true,
-      },
     ];
   },
 };
