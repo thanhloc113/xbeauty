@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server"
-import { sql } from "@/lib/db"
+import { sql, withDatabaseTransaction } from "@/lib/db"
 import { requireAdmin } from "@/lib/auth/admin"
+import { isSameOriginRequest } from "@/lib/auth/admin-sessions.mjs"
+import { replaceProductReviews } from "@/lib/products/product-mutations.mjs"
+import { validateReviewReplacementPayload } from "@/lib/products/product-validation.mjs"
 
+export const runtime = "nodejs"
 
 // ✅ GET: lấy full data (caption + list media)
 export async function GET(req: NextRequest) {
@@ -43,47 +47,36 @@ export async function GET(req: NextRequest) {
 
 // ✅ POST: update full (caption + list media)
 export async function POST(req: NextRequest) {
+  if (!isSameOriginRequest(req)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+  }
+
   const auth = await requireAdmin()
   if (!auth.authenticated) return auth.response
 
-  const body = await req.json()
-
-  const { product_id, caption, reviews } = body
-
-  if (!product_id) {
-    return NextResponse.json({ error: "Missing product_id" }, { status: 400 })
+  let body: unknown
+  try {
+    body = await req.json()
+  } catch {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 })
   }
 
-  // 1. upsert caption
-  await sql`
-    INSERT INTO product_review_meta (product_id, caption)
-    VALUES (${product_id}, ${caption || ""})
-    ON CONFLICT (product_id)
-    DO UPDATE SET caption = EXCLUDED.caption
-  `
+  const validation = validateReviewReplacementPayload(body)
+  if ("error" in validation) {
+    return NextResponse.json({ error: validation.error }, { status: 400 })
+  }
 
-  // 2. delete old media
-  await sql`
-    DELETE FROM product_reviews
-    WHERE product_id = ${product_id}
-  `
+  const updated = await withDatabaseTransaction((transactionSql) =>
+    replaceProductReviews(
+      transactionSql,
+      validation.product.product_id,
+      validation.product.caption,
+      validation.product.reviews
+    )
+  )
 
-  // 3. insert new media
-  if (reviews && reviews.length > 0) {
-    for (let i = 0; i < reviews.length; i++) {
-      const r = reviews[i]
-
-      await sql`
-        INSERT INTO product_reviews
-        (product_id, media_type, media_url, display_order)
-        VALUES (
-          ${product_id},
-          ${r.media_type},
-          ${r.media_url},
-          ${i}
-        )
-      `
-    }
+  if (!updated) {
+    return NextResponse.json({ error: "Product not found." }, { status: 404 })
   }
 
   return NextResponse.json({ success: true })

@@ -1,5 +1,6 @@
 import { sql } from "@/lib/db"
 import { requireAdmin } from "@/lib/auth/admin"
+import { isSameOriginRequest } from "@/lib/auth/admin-sessions.mjs"
 
 function createSlug(value: string) {
   return value
@@ -82,6 +83,10 @@ export async function GET(req: Request) {
 ========================= */
 
 export async function POST(req: Request) {
+  if (!isSameOriginRequest(req)) {
+    return Response.json({ error: "Forbidden" }, { status: 403 })
+  }
+
   const auth = await requireAdmin()
   if (!auth.authenticated) return auth.response
 

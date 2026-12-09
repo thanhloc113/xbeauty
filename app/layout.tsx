@@ -76,25 +76,23 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        {children}
-
         {/* GLOBAL PWA INSTALL PROMPT */}
         {/* <InstallPrompt /> */}
 
         {/* <!-- Google tag (gtag.js) --> */}
-        <Script
-          src="https://www.googletagmanager.com/gtag/js?id=G-6JMZL6ZMNX"
-          strategy="afterInteractive"
-        />
-
-        <Script id="ga-init" strategy="afterInteractive">
+            <head>
+        <Script async src="https://www.googletagmanager.com/gtm.js?id=GTM-M7334FFP"></Script>
+        <Script id="google-analyticss" strategy="afterInteractive">
           {`
             window.dataLayer = window.dataLayer || [];
-            function gtag(){window.dataLayer.push(arguments);}
+            function gtag(){dataLayer.push(arguments);}
             gtag('js', new Date());
-            gtag('config', 'G-6JMZL6ZMNX');
+            gtag('config', 'G-GTM-M7334FFP');
           `}
         </Script>
+         </head>
+        {children}
+
       </body>
 
 

@@ -8,7 +8,18 @@ const nextConfig: NextConfig = {
         has: [
           {
             type: "host",
-            value: "dearmydarling.vercel.app",
+            value: "www.dearmydarling.vercel.app",
+          },
+        ],
+        destination: "https://dearmydarling.vercel.app/:path*",
+        permanent: true,
+      },
+      {
+        source: "/:path*",
+        has: [
+          {
+            type: "host",
+            value: "www.dearmydarling.com",
           },
         ],
         destination: "https://dearmydarling.com/:path*",
