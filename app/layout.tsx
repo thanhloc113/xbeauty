@@ -62,7 +62,7 @@ export const metadata: Metadata = {
   },
 
   icons: {
-    icon: "image/logoIcon.png",
+    icon: "/image/logoIcon.png",
   },
 };
 
