@@ -2,6 +2,7 @@
 
 import { useState, useRef } from "react";
 import VideoItem from "./VideoItem";
+import { BsInputCursorText } from "react-icons/bs";
 
 type Video = {
   url: string;
@@ -11,11 +12,11 @@ type Video = {
 
 type Props = {
   videos: Video[];
-  linkId?: string;
+  sologan?: string;
 
 };
 
-export default function VideoSlide({ videos, linkId = "#buttonMasterPage", }: Props) {
+export default function VideoSlide({ videos, sologan = "Let do it", }: Props) {
   const [playingIndex, setPlayingIndex] = useState<number | null>(null);
 
   const sliderRef = useRef<HTMLDivElement>(null);
@@ -85,7 +86,7 @@ export default function VideoSlide({ videos, linkId = "#buttonMasterPage", }: Pr
       </div>
     {/* hint text */}
     <p className="text-sm font-bold text-white mt-2 mb-5 flex items-center gap-2 select-none">
-      ← Let do it →
+      ← {sologan} →
     </p>
       {/* button */}
       {/* <div className="flex justify-center mt-10">

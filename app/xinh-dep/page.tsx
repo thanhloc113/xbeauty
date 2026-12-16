@@ -388,7 +388,7 @@ const handleSwitchType = () => {
 )} */}
 
     </section>
-    <VideoSlide videos={Videos} />
+    <VideoSlide videos={Videos} sologan="Bắt đầu hành trình xinh đẹp của riêng em nào" />
     <Footer />
   </main>
   );
