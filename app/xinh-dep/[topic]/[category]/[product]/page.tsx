@@ -1,28 +1,50 @@
 import type { Metadata } from "next"
-import XinhDep from "../../../page"
+import { notFound, permanentRedirect } from "next/navigation"
+import ProductDetailPage, {
+  getProductForRequest,
+} from "@/components/ProductDetailPage"
+import {
+  createProductMetadata,
+  getCanonicalProductPath,
+} from "@/lib/products/product-seo"
 
 type PageProps = {
   params: Promise<{ topic: string; category: string; product: string }>
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { product } = await params
+  const { product: productSlug } = await params
+  const product = await getProductForRequest(productSlug)
 
-  return {
-    title: {
-      absolute: "Review sản phẩm | Dear My Darling",
-    },
-    description: "Xem review và thông tin sản phẩm làm đẹp tại Dear My Darling.",
-    alternates: {
-      canonical: `/san-pham/${encodeURIComponent(product)}`,
-    },
-    robots: {
-      index: false,
-      follow: true,
-    },
+  if (!product) {
+    return {
+      title: "Không tìm thấy sản phẩm",
+      robots: { index: false, follow: false },
+    }
   }
+
+  const canonicalPath = await getCanonicalProductPath(product)
+  if (!canonicalPath) {
+    return {
+      title: "Không tìm thấy sản phẩm",
+      robots: { index: false, follow: false },
+    }
+  }
+
+  return createProductMetadata(product, canonicalPath)
 }
 
-export default function TopicCategoryProductPage() {
-  return <XinhDep />
+export default async function TopicCategoryProductPage({ params }: PageProps) {
+  const { topic, category, product: productSlug } = await params
+  const product = await getProductForRequest(productSlug)
+
+  if (!product) notFound()
+
+  const canonicalPath = await getCanonicalProductPath(product)
+  if (!canonicalPath) notFound()
+
+  const currentPath = `/xinh-dep/${encodeURIComponent(topic)}/${encodeURIComponent(category)}/${encodeURIComponent(product.slug || productSlug)}`
+  if (currentPath !== canonicalPath) permanentRedirect(canonicalPath)
+
+  return <ProductDetailPage slug={product.slug || productSlug} />
 }

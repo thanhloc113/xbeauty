@@ -6,9 +6,22 @@ export const revalidate = 3600
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const products = await sql`
-    SELECT name, slug
-    FROM products
-    WHERE is_active = true
+    SELECT DISTINCT ON (p.id)
+      p.name,
+      p.slug,
+      c.slug AS category_slug,
+      t.slug AS topic_slug
+    FROM products p
+    JOIN product_categories c ON c.id = p.category_id
+    JOIN topic_categories tc
+      ON tc.category_id = p.category_id
+      AND tc.display_order > 0
+    JOIN topics t ON t.id = tc.topic_id
+    WHERE p.is_active = true
+    ORDER BY
+      p.id,
+      tc.display_order ASC NULLS LAST,
+      t.id ASC NULLS LAST
   `
 
   const baseUrl = "https://dearmydarling.com"
@@ -36,10 +49,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const slug =
       String(product.slug || "").trim() ||
       createProductSlug(String(product.name || ""))
+    const topicSlug = String(product.topic_slug || "").trim()
+    const categorySlug = String(product.category_slug || "").trim()
 
     if (!slug) continue
 
-    const url = `${baseUrl}/san-pham/${encodeURIComponent(slug)}`
+    if (!topicSlug || !categorySlug) continue
+
+    const productPath = `/xinh-dep/${encodeURIComponent(topicSlug)}/${encodeURIComponent(categorySlug)}/${encodeURIComponent(slug)}`
+    const url = `${baseUrl}${productPath}`
     if (urls.has(url)) continue
     urls.add(url)
 

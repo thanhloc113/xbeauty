@@ -1,7 +1,7 @@
 "use client"
 
 import type { Product, ProductCardSummary } from "@/types/product"
-import { useEffect, useState, useSyncExternalStore } from "react"
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
 import ProductReviewSlider from "./ProductReviewSlider"
 import { formatPriceDisplay, formatNumber } from "@/utils/formatPrice"
 import { FaGift, FaShop } from "react-icons/fa6";
@@ -54,10 +54,16 @@ export default function UserProductItem({
     product.slug?.trim() || createProductSlug(product.name)
   const productUrl = reviewPath
     ? `${reviewPath}/${encodeURIComponent(productSlug)}`
-    : `/san-pham/${productSlug}`
+    : `?product-review=${encodeURIComponent(productSlug)}`
+  const isProductReviewPath = useCallback(
+    () => reviewPath
+      ? window.location.pathname === productUrl
+      : new URLSearchParams(window.location.search).get("product-review") === productSlug,
+    [productSlug, productUrl, reviewPath],
+  )
   const openReview = useSyncExternalStore(
     subscribeToReviewPath,
-    () => window.location.pathname === productUrl,
+    isProductReviewPath,
     () => false,
   )
   const [reviewProduct, setReviewProduct] = useState<Product | null>(
@@ -79,28 +85,33 @@ export default function UserProductItem({
   }
 
   function closeReviewModal() {
-    if (window.location.pathname === productUrl) {
+    if (isProductReviewPath()) {
       if (window.history.state?.productReviewModal) {
         window.history.back()
       } else if (reviewPath) {
         window.history.replaceState(window.history.state, "", reviewPath)
         window.dispatchEvent(new Event("product-review-path-change"))
       } else {
-        window.history.back()
+        const url = new URL(window.location.href)
+        url.searchParams.delete("product-review")
+        window.history.replaceState(
+          window.history.state,
+          "",
+          `${url.pathname}${url.search}${url.hash}`,
+        )
+        window.dispatchEvent(new Event("product-review-path-change"))
       }
       return
     }
   }
 
   useEffect(() => {
-    const isProductReviewPath = window.location.pathname === productUrl
-
-    if (isProductReviewPath && window.history.state?.productReviewModal) {
+    if (isProductReviewPath() && window.history.state?.productReviewModal) {
       const state = { ...window.history.state }
       delete state.productReviewModal
       window.history.replaceState(state, "", window.location.href)
     }
-  }, [productUrl])
+  }, [isProductReviewPath])
 
   useEffect(() => {
     if (!openReview || reviewProduct) return
