@@ -1,5 +1,5 @@
 import { Client, neon } from "@neondatabase/serverless"
-import { runInTransaction } from "@/lib/db-transaction.mjs"
+import { runInTransaction } from "./db-transaction.mjs"
 
 export const sql = neon(process.env.DATABASE_URL_PRODUCTION!)
 
