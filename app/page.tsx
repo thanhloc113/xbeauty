@@ -1,3 +1,4 @@
+import { createPageMetadata } from "@/lib/seo"
 import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
 import Gallery from "@/components/Gallery";
@@ -6,6 +7,12 @@ import Section from "@/components/Section";
 import Footer from "@/components/Footer";
 import DreamyExperience from "@/components/DreamyExperience";
 import TitleSection from "@/components/TitleSection";
+
+export const metadata = createPageMetadata(
+  "Làm đẹp và thư giãn mỗi ngày",
+  "Khám phá skincare, làm đẹp và những trải nghiệm thư giãn tại Dear My Darling.",
+  "/",
+)
 
 export default function Page() {
   

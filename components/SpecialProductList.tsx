@@ -37,6 +37,8 @@ export default function SpecialProductList({
         params.append("limit", "20");
         params.append("page", "1");
         params.append("sort", "rating");
+        params.append("includeTotal", "false");
+        params.append("view", "card");
 
         const res = await fetch(`/api/list-products?${params}`);
 

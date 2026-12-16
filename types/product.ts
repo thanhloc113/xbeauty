@@ -144,6 +144,7 @@ export type ProductFilter = ProductFilterGroup[]
 
 export type Product = {
   id: number
+  slug?: string
   name: string
   image: string
   affiliate_link: string
@@ -178,4 +179,28 @@ export type Product = {
   country: string
   standand: string
   trust:string
+}
+
+export type ProductCardSummary = Pick<
+  Product,
+  | "id"
+  | "slug"
+  | "name"
+  | "image"
+  | "affiliate_link"
+  | "tiktok_shop_link"
+  | "best_price"
+  | "rating"
+  | "review_count"
+  | "sold"
+  | "flash_sale_start"
+  | "flash_sale_end"
+  | "hook"
+  | "tags"
+  | "promotion_program"
+  | "net_weight"
+  | "seller_name"
+  | "country"
+> & {
+  has_reviews: boolean
 }

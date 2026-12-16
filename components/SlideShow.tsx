@@ -3,24 +3,25 @@
 import { useEffect, useState } from "react"
 import UserProductItem from "./UserProductItem"
 import Intro from "./Intro"
-import { Product } from "@/types/product"
+import type { ProductCardSummary } from "@/types/product"
 
 export default function SlideShow({
   title,
   intro = "",
   category,
   type,
-
+  reviewPath,
 
 }: {
   title: string
   intro?: string
   category: string
   type: "skincare" | "makeup"
-  
+  reviewPath?: string
   }) {
-  const [products, setProducts] = useState<Product[]>([])
+  const [products, setProducts] = useState<ProductCardSummary[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState("")
 
   const isSkincare = type === "skincare"
 
@@ -47,9 +48,12 @@ export default function SlideShow({
       }
 
   useEffect(() => {
+    const controller = new AbortController()
+
     const load = async () => {
       try {
         setLoading(true)
+        setLoadError("")
 
         const params = new URLSearchParams()
 
@@ -60,8 +64,12 @@ export default function SlideShow({
         params.append("limit", "20")
         params.append("page", "1")
         params.append("sort", "rating")
+        params.append("includeTotal", "false")
+        params.append("view", "card")
 
-        const res = await fetch(`/api/list-products?${params}`)
+        const res = await fetch(`/api/list-products?${params}`, {
+          signal: controller.signal,
+        })
 
         if (!res.ok) {
           throw new Error("Không thể tải sản phẩm")
@@ -71,14 +79,18 @@ export default function SlideShow({
 
         setProducts(data.products || [])
       } catch (error) {
+        if (controller.signal.aborted) return
         console.error(error)
         setProducts([])
+        setLoadError("Không thể tải danh sách sản phẩm. Em vui lòng thử lại.")
       } finally {
         setLoading(false)
       }
     }
 
     load()
+
+    return () => controller.abort()
   }, [category])
 
   return (
@@ -124,6 +136,7 @@ export default function SlideShow({
               <UserProductItem
                 key={product.id}
                 product={product}
+                reviewPath={reviewPath}
               />
             ))}
           </div>
@@ -131,8 +144,8 @@ export default function SlideShow({
       )}
 
       {!loading && products.length === 0 && (
-        <p className="mt-5 text-center text-sm text-gray-500">
-          Chưa có sản phẩm phù hợp
+        <p className={`mt-5 text-center text-sm ${loadError ? "text-red-300" : "text-gray-500"}`} role={loadError ? "alert" : undefined}>
+          {loadError || "Chưa có sản phẩm phù hợp"}
         </p>
       )}
     </section>

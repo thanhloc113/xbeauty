@@ -6,32 +6,110 @@ export async function GET(req: Request) {
 
   const category = searchParams.get("category")
   const search = searchParams.get("search")
+  const includeTotal = searchParams.get("includeTotal") !== "false"
 
-  const page = Number(searchParams.get("page") ?? 1)
-  const limit = Number(searchParams.get("limit") ?? 20)
+  const requestedPage = Number(searchParams.get("page") ?? 1)
+  const requestedLimit = Number(searchParams.get("limit") ?? 20)
+  const page = Number.isInteger(requestedPage) && requestedPage > 0
+    ? requestedPage
+    : 1
+  const limit = Number.isInteger(requestedLimit) && requestedLimit > 0
+    ? Math.min(requestedLimit, 100)
+    : 20
 
   const offset = (page - 1) * limit
+  const view = searchParams.get("view")
 
   /* COUNT */
 
-  const countResult = await sql`
-    SELECT COUNT(*) as total
-    FROM products p
-    LEFT JOIN product_categories c
-    ON p.category_id = c.id
-    WHERE
-      p.is_active = true
-      AND (${category}::text IS NULL OR c.slug = ${category})
-      AND (${search}::text IS NULL OR p.name ILIKE '%' || ${search} || '%')
-  `
+  let total: number | undefined
 
-  const total = Number(countResult[0].total)
+  if (includeTotal) {
+    const countResult = await sql`
+      SELECT COUNT(*) as total
+      FROM products p
+      LEFT JOIN product_categories c
+      ON p.category_id = c.id
+      WHERE
+        p.is_active = true
+        AND (${category}::text IS NULL OR c.slug = ${category})
+        AND (${search}::text IS NULL OR p.name ILIKE '%' || ${search} || '%')
+    `
+
+    total = Number(countResult[0].total)
+  }
+
+  if (view === "card") {
+    const products = await sql`
+      SELECT
+        p.id,
+        p.slug,
+        p.name,
+        p.image,
+        p.affiliate_link,
+        p.tiktok_shop_link,
+        p.best_price,
+        p.rating,
+        p.review_count,
+        p.sold,
+        p.hook,
+        p.promotion_program,
+        p.net_weight,
+        p.seller_name,
+        p.country,
+        (p.flash_sale_start AT TIME ZONE 'Asia/Ho_Chi_Minh') as flash_sale_start,
+        (p.flash_sale_end AT TIME ZONE 'Asia/Ho_Chi_Minh') as flash_sale_end,
+        COALESCE(
+          (
+            SELECT json_agg(
+              jsonb_build_object(
+                'id', t.id,
+                'name', t.name,
+                'slug', t.slug
+              )
+            )
+            FROM product_tag_map ptm
+            JOIN tags t ON t.id = ptm.tag_id
+            WHERE ptm.product_id = p.id
+          ),
+          '[]'::json
+        ) AS tags,
+        EXISTS (
+          SELECT 1
+          FROM product_reviews pr
+          WHERE pr.product_id = p.id
+        ) AS has_reviews
+      FROM products p
+      LEFT JOIN product_categories c
+        ON p.category_id = c.id
+      WHERE
+        p.is_active = true
+        AND (${category}::text IS NULL OR c.slug = ${category})
+        AND (${search}::text IS NULL OR p.name ILIKE '%' || ${search} || '%')
+      ORDER BY p.id ASC
+      LIMIT ${limit}
+      OFFSET ${offset}
+    `
+
+    return Response.json({
+      products,
+      page,
+      limit,
+      ...(total === undefined
+        ? {}
+        : {
+            total,
+            totalPages: Math.ceil(total / limit),
+          }),
+    })
+  }
 
   /* PRODUCTS */
 
   const products = await sql`
     SELECT 
         p.id,
+        p.slug,
         p.name,
         p.image,
         p.original_price,
@@ -182,10 +260,14 @@ export async function GET(req: Request) {
     `
   return Response.json({
     products,
-    total,
     page,
     limit,
-    totalPages: Math.ceil(total / limit)
+    ...(total === undefined
+      ? {}
+      : {
+          total,
+          totalPages: Math.ceil(total / limit),
+        }),
   })
 
 }
