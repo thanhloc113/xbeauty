@@ -1,3 +1,4 @@
+import { createPageMetadata } from "@/lib/seo";
 import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
 import Footer from "@/components/Footer";
@@ -5,6 +6,12 @@ import VideoSlide from "@/components/VideoSlider";
 import { SeaVideo } from "@/data/products";
 import OceanCard from "@/components/OceanCard";
 import SlideShow from "@/components/SlideShow";
+
+export const metadata = createPageMetadata(
+  "Đi biển và chăm sóc da chống nắng",
+  "Khám phá nội dung về biển, thư giãn và gợi ý sản phẩm chống nắng khi đi biển.",
+  "/di-bien",
+)
 
 export default function DiBien() {
   return (

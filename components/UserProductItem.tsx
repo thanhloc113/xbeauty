@@ -1,20 +1,48 @@
 "use client"
 
-import { Product } from "@/types/product"
-import { useEffect, useState } from "react"
+import type { Product, ProductCardSummary } from "@/types/product"
+import { useEffect, useState, useSyncExternalStore } from "react"
 import ProductReviewSlider from "./ProductReviewSlider"
 import { formatPriceDisplay, formatNumber } from "@/utils/formatPrice"
 import { FaGift, FaShop } from "react-icons/fa6";
 import FlashSaleCountdown from "./FlashSaleCountdown"
 import {useFlashSaleStatus} from "@/hooks/useFlashSaleStatus"
+import Link from "next/link"
+import { createProductSlug } from "@/utils/productSlug"
 
+function isProductDetails(value: unknown): value is Product {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "id" in value &&
+    typeof value.id === "number" &&
+    "name" in value &&
+    typeof value.name === "string" &&
+    "reviews" in value &&
+    Array.isArray(value.reviews) &&
+    "ingredients" in value &&
+    Array.isArray(value.ingredients) &&
+    "productfilter" in value &&
+    Array.isArray(value.productfilter)
+  )
+}
+
+function subscribeToReviewPath(onStoreChange: () => void) {
+  window.addEventListener("popstate", onStoreChange)
+  window.addEventListener("product-review-path-change", onStoreChange)
+
+  return () => {
+    window.removeEventListener("popstate", onStoreChange)
+    window.removeEventListener("product-review-path-change", onStoreChange)
+  }
+}
 
 export default function UserProductItem({
   product,
-
+  reviewPath,
 }: {
-  product: Product
-
+  product: ProductCardSummary | Product
+  reviewPath?: string
 }) {
 
   const status = useFlashSaleStatus(
@@ -22,15 +50,100 @@ export default function UserProductItem({
     product.flash_sale_end
   )
 
-  const [openReview, setOpenReview] = useState(false)
+  const productSlug =
+    product.slug?.trim() || createProductSlug(product.name)
+  const productUrl = reviewPath
+    ? `${reviewPath}/${encodeURIComponent(productSlug)}`
+    : `/san-pham/${productSlug}`
+  const openReview = useSyncExternalStore(
+    subscribeToReviewPath,
+    () => window.location.pathname === productUrl,
+    () => false,
+  )
+  const [reviewProduct, setReviewProduct] = useState<Product | null>(
+    "reviews" in product ? product : null
+  )
+  const [reviewError, setReviewError] = useState("")
+  const hasReviews = "has_reviews" in product
+    ? product.has_reviews
+    : product.reviews.length > 0
 
-  function getFilterValues(product: Product, slug: string) {
-    const group = product.productfilter?.find((g) => g.slug === slug)
+  function openReviewModal() {
+    window.dispatchEvent(new Event("pause-all-videos"))
+    window.history.pushState(
+      { ...(window.history.state ?? {}), productReviewModal: true },
+      "",
+      productUrl,
+    )
+    window.dispatchEvent(new Event("product-review-path-change"))
+  }
+
+  function closeReviewModal() {
+    if (window.location.pathname === productUrl) {
+      if (window.history.state?.productReviewModal) {
+        window.history.back()
+      } else if (reviewPath) {
+        window.history.replaceState(window.history.state, "", reviewPath)
+        window.dispatchEvent(new Event("product-review-path-change"))
+      } else {
+        window.history.back()
+      }
+      return
+    }
+  }
+
+  useEffect(() => {
+    const isProductReviewPath = window.location.pathname === productUrl
+
+    if (isProductReviewPath && window.history.state?.productReviewModal) {
+      const state = { ...window.history.state }
+      delete state.productReviewModal
+      window.history.replaceState(state, "", window.location.href)
+    }
+  }, [productUrl])
+
+  useEffect(() => {
+    if (!openReview || reviewProduct) return
+
+    const controller = new AbortController()
+
+    const loadReviewProduct = async () => {
+      try {
+        const response = await fetch(
+          `/api/product-details/${encodeURIComponent(productSlug)}`,
+          { signal: controller.signal },
+        )
+
+        if (!response.ok) {
+          throw new Error("Không thể tải thông tin review sản phẩm")
+        }
+
+        const data: unknown = await response.json()
+
+        if (!isProductDetails(data)) {
+          throw new Error("Dữ liệu review sản phẩm không hợp lệ")
+        }
+
+        setReviewProduct(data)
+      } catch (error) {
+        if (controller.signal.aborted) return
+        console.error(error)
+        setReviewError("Không thể tải review sản phẩm. Em vui lòng thử lại.")
+      }
+    }
+
+    void loadReviewProduct()
+
+    return () => controller.abort()
+  }, [openReview, productSlug, reviewProduct])
+
+  function getFilterValues(product: Product | null, slug: string) {
+    const group = product?.productfilter?.find((g) => g.slug === slug)
     return group?.filterValues.map((v) => ({ value: v.value, score: v.score })) || []
   }
 
-  const skinCareList = getFilterValues(product, "skin-care")
-  const makeupList = getFilterValues(product, "makeup")
+  const skinCareList = getFilterValues(reviewProduct, "skin-care")
+  const makeupList = getFilterValues(reviewProduct, "makeup")
   const effectList = [...skinCareList, ...makeupList]
 
   useEffect(() => {
@@ -74,6 +187,8 @@ export default function UserProductItem({
           <img
             src={product.image}
             alt={product.name}
+            loading="lazy"
+            decoding="async"
             className="h-full w-full object-cover"
           />
 
@@ -163,13 +278,12 @@ export default function UserProductItem({
             </div>
           )}
           {/* 05. PHÂN TÍCH */}
-          {product.reviews.length > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                window.dispatchEvent(new Event("pause-all-videos"))
-                setOpenReview(true)
-  
+          {hasReviews && (
+            <Link
+              href={productUrl}
+              onClick={(event) => {
+                event.preventDefault()
+                openReviewModal()
               }}
               className="
               mt-[clamp(4px,1.5vw,8px)]
@@ -195,7 +309,7 @@ export default function UserProductItem({
               <span className="shrink-0">
                 →
               </span>
-            </button>
+            </Link>
           )}
 
           {/* 06. GIÁ / KHỐI LƯỢNG */}
@@ -516,7 +630,7 @@ export default function UserProductItem({
       "
           >
             <button
-              onClick={() => setOpenReview(false)}
+              onClick={closeReviewModal}
               className="absolute right-3 top-3 z-[1000] flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 via-purple-500 to-indigo-600 text-sm text-white shadow-xl transition active:scale-95 md:h-11 md:w-11 md:text-lg"
               aria-label="Đóng"
             >
@@ -524,7 +638,11 @@ export default function UserProductItem({
             </button>
 
             <div className="h-full w-full">
-              {product.reviews.length === 0 ? (
+              {!reviewProduct ? (
+                <p className="text-center text-sm text-gray-400" role={reviewError ? "alert" : undefined}>
+                  {reviewError || "Đang tải review sản phẩm..."}
+                </p>
+              ) : reviewProduct.reviews.length === 0 ? (
                 <p className="text-center text-sm text-gray-400">
                   Reviews đang được cập nhật...
                 </p>
@@ -540,41 +658,41 @@ export default function UserProductItem({
                 //   cta={product.cta}
                 // />
                 <ProductReviewSlider
-                  reviews={product.reviews}
-                  short_description={product.short_description}
-                  productName={product.name}
-                  hook={product.hook}
+                  reviews={reviewProduct.reviews}
+                  short_description={reviewProduct.short_description}
+                  productName={reviewProduct.name}
+                  hook={reviewProduct.hook}
                   status={status}
-                  timeS={product.flash_sale_start}
-                  timeE={product.flash_sale_end}
-                  tiktokShopLink={product.tiktok_shop_link}
-                  affiliateLink={product.affiliate_link}
-                  promotionProgram={product.promotion_program}
-                  rating={product.rating}
-                  cta={product.cta}
+                  timeS={reviewProduct.flash_sale_start}
+                  timeE={reviewProduct.flash_sale_end}
+                  tiktokShopLink={reviewProduct.tiktok_shop_link}
+                  affiliateLink={reviewProduct.affiliate_link}
+                  promotionProgram={reviewProduct.promotion_program}
+                  rating={reviewProduct.rating}
+                  cta={reviewProduct.cta}
                   reviewData={{
                     effectiveness: {
-                      summary: product.benefits,
+                      summary: reviewProduct.benefits,
 
                       scores: effectList.map((item) => ({
                         label: item.value,
                         score: item.score,
                       })) ?? [],
 
-                      strengths: product.benefits.split(".") ?? [],
-                      limitations: product.limitations?.split(".") ?? [],
+                      strengths: reviewProduct.benefits.split(".") ?? [],
+                      limitations: reviewProduct.limitations?.split(".") ?? [],
 
                     },
 
                     ingredients: {
-                      summary: product.ingredients_summary,
+                      summary: reviewProduct.ingredients_summary,
 
-                      highlights: product.ingredients,
+                      highlights: reviewProduct.ingredients,
 
                       safety: {
                         // score: 8.2,
 
-                        summary: product.ingredients_summary,
+                        summary: reviewProduct.ingredients_summary,
 
                         // cautions: [
                         //   "Da rất nhạy cảm nên kiểm tra kỹ bảng thành phần trước khi sử dụng.",
@@ -586,7 +704,7 @@ export default function UserProductItem({
                       // summary:
                       //   "Phù hợp nhất với người ưu tiên dưỡng ẩm và cải thiện tình trạng da thiếu nước.",
 
-                      skinTypes: product.productfilter
+                      skinTypes: reviewProduct.productfilter
                         ?.find((filter) => filter.slug === "loai-da")
                         ?.filterValues.map((item) => ({
                           label: item.value,
@@ -612,9 +730,9 @@ export default function UserProductItem({
                         },
                       ],
 
-                      bestFor: product.usage?.split(".") ?? [],
+                      bestFor: reviewProduct.usage?.split(".") ?? [],
 
-                      avoidOrConsider: product.limitations?.split(".") ?? [],
+                      avoidOrConsider: reviewProduct.limitations?.split(".") ?? [],
                     },
 
                     experience: {
@@ -653,20 +771,20 @@ export default function UserProductItem({
                     },
 
                     reliability: {
-                      brandFoundedYear: product.founded_year,
-                      marketCount: product.market_count,
-                      standand: product.standand,
+                      brandFoundedYear: reviewProduct.founded_year,
+                      marketCount: reviewProduct.market_count,
+                      standand: reviewProduct.standand,
 
-                      brand: product.brand,
-                      distributorType: product.seller_type,
-                      origin: product.country,
+                      brand: reviewProduct.brand,
+                      distributorType: reviewProduct.seller_type,
+                      origin: reviewProduct.country,
 
-                      distributor: product.seller_name,
+                      distributor: reviewProduct.seller_name,
 
                       strengths: {
-                        trust: product.trust,
-                        sold: product.sold,
-                        rating: product.rating
+                        trust: reviewProduct.trust,
+                        sold: reviewProduct.sold,
+                        rating: reviewProduct.rating
                       }
 
                       // cautions: [

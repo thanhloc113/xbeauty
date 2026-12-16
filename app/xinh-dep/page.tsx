@@ -4,7 +4,7 @@
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BeautyFilter from "@/components/beautypage/BeautyFilter";
-import {useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Category } from "@/types/product";
 import SlideShow from "@/components/SlideShow";
 import CategoryMenu from "@/components/beautypage/CategoryMenu";
@@ -89,6 +89,35 @@ const [switching, setSwitching] =
   const [categories, setCategories] = useState<Category[]>([])
   const [currentCategory, setCurrentCategory] = useState<Category>();
   const [loading, setLoading] = useState(true)
+  const [exploreError, setExploreError] = useState("")
+  const [currentTopic, setCurrentTopic] = useState("")
+  const exploreRequestRef = useRef(0)
+
+  const updateExploreUrl = useCallback((
+    topic: string | null,
+    category: string | null,
+    replace = false,
+    product: string | null = null,
+  ) => {
+    const params = new URLSearchParams(window.location.search)
+    params.delete("topic")
+    params.delete("category")
+
+    const query = params.toString()
+    const path = topic && category
+      ? `/xinh-dep/${encodeURIComponent(topic)}/${encodeURIComponent(category)}${product ? `/${encodeURIComponent(product)}` : ""}`
+      : "/xinh-dep"
+    const url = `${path}${query ? `?${query}` : ""}${window.location.hash}`
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`
+
+    if (url === currentUrl) return
+
+    if (replace) {
+      window.history.replaceState(window.history.state, "", url)
+    } else {
+      window.history.pushState(window.history.state, "", url)
+    }
+  }, [])
 
   // =========================
   // chuyển layout
@@ -108,6 +137,8 @@ const handleSwitchType = () => {
     setSelectedNeeds([]);
     setCategories([]);
     setCurrentCategory(undefined)
+    setCurrentTopic("")
+    updateExploreUrl(null, null, true)
     setSwitching(false);
   }, 400);
 };
@@ -143,39 +174,144 @@ const handleSwitchType = () => {
   //     load()
   //   }, [])
 
-    const handleLoadListProductExplore = async (topic: string) => {
-      try {
-        setExploring(true)
-        setLoading(true)
+  const handleLoadListProductExplore = useCallback(async (
+    topic: string,
+    requestedCategory?: string | null,
+    replaceUrl = false,
+    requestedProduct?: string | null,
+  ) => {
+    const requestId = ++exploreRequestRef.current
 
-        const res = await fetch(
-          `/api/product-categories?topic=${topic}`
-        )
+    try {
+      setCurrentTopic(topic)
+      setExploring(true)
+      setLoading(true)
+      setExploreError("")
+      setCategories([])
+      setCurrentCategory(undefined)
 
-        if (!res.ok) {
-          throw new Error("Không thể tải sản phẩm")
-        }
+      const params = new URLSearchParams({ topic })
+      const res = await fetch(`/api/product-categories?${params}`)
 
-        const data = await res.json()
-        setCategories(data || [])
-        setCurrentCategory(data[0])
-      } catch (error) {
-        console.error(error)
-      } finally {
+      if (!res.ok) {
+        throw new Error("Không thể tải sản phẩm")
+      }
+
+      const data: unknown = await res.json()
+
+      if (requestId !== exploreRequestRef.current) return
+
+      const nextCategories: Category[] = Array.isArray(data)
+        ? data.flatMap((category: unknown) => {
+            if (
+              typeof category !== "object" ||
+              category === null ||
+              !("id" in category) ||
+              !("name" in category) ||
+              !("intro" in category) ||
+              !("slug" in category) ||
+              typeof category.id !== "number" ||
+              typeof category.name !== "string" ||
+              (typeof category.intro !== "string" && category.intro !== null) ||
+              typeof category.slug !== "string"
+            ) {
+              return []
+            }
+
+            return [{
+              id: category.id,
+              name: category.name,
+              intro: category.intro ?? "",
+              slug: category.slug,
+            }]
+          })
+        : []
+      const requestedCategoryMatch = nextCategories.find(
+        (category) => category.slug === requestedCategory
+      )
+      const nextCategory = requestedCategoryMatch ?? nextCategories[0]
+
+      setCategories(nextCategories)
+      setCurrentCategory(nextCategory)
+      updateExploreUrl(
+        topic,
+        nextCategory?.slug ?? null,
+        replaceUrl,
+        requestedCategoryMatch ? requestedProduct ?? null : null,
+      )
+    } catch (error) {
+      if (requestId !== exploreRequestRef.current) return
+      console.error(error)
+      setCategories([])
+      setCurrentCategory(undefined)
+      setExploreError("Không thể tải danh mục sản phẩm. Em vui lòng thử lại.")
+    } finally {
+      if (requestId === exploreRequestRef.current) {
         setLoading(false)
         setExploring(false)
       }
     }
+  }, [updateExploreUrl])
 
-    // set mute when click preview
+  const restoreExploreFromUrl = useCallback(() => {
+    const params = new URLSearchParams(window.location.search)
+    const pathSegments = window.location.pathname.split("/").filter(Boolean)
+    const hasExplorePath = pathSegments[0] === "xinh-dep"
+    const pathTopic = hasExplorePath ? pathSegments[1] : null
+    const pathCategory = hasExplorePath ? pathSegments[2] : null
+    const pathProduct = hasExplorePath ? pathSegments[3] : null
+    const topic = pathTopic ?? params.get("topic")
+    const category = pathTopic
+      ? pathCategory
+      : params.get("category")
+    const product = pathTopic ? pathProduct : null
 
-    const [isMute, setIsMute] = useState(false);
+    if (!topic) {
+      exploreRequestRef.current += 1
+      setSelectedNeeds([])
+      setCurrentTopic("")
+      setCategories([])
+      setCurrentCategory(undefined)
+      setExploreError("")
+      setLoading(false)
+      setExploring(false)
+      return
+    }
+
+    const skincareTopic = skincareNeeds.find((need) => need.slug === topic)
+    const makeupTopic = makeupNeeds.find((need) => need.slug === topic)
+    const selectedTopic = skincareTopic ?? makeupTopic
+
+    if (!selectedTopic) {
+      exploreRequestRef.current += 1
+      setSelectedNeeds([])
+      setCurrentTopic("")
+      setCategories([])
+      setCurrentCategory(undefined)
+      setExploreError("")
+      setLoading(false)
+      setExploring(false)
+      updateExploreUrl(null, null, true)
+      return
+    }
+
+    setSelected(skincareTopic ? "skincare" : "makeup")
+    setSelectedNeeds([selectedTopic.name])
+    void handleLoadListProductExplore(topic, category, true, product)
+  }, [handleLoadListProductExplore, updateExploreUrl])
+
+  useEffect(() => {
+    restoreExploreFromUrl()
+    window.addEventListener("popstate", restoreExploreFromUrl)
+
+    return () => window.removeEventListener("popstate", restoreExploreFromUrl)
+  }, [restoreExploreFromUrl])
 
   return (
   <main className="min-h-screen">
     <Navbar />
       <Hero
-          as="h2"
+          as="h1"
           title="Chăm sóc da sáng mịn - Giảm mụn - Làm đẹp"
           subtitle={`Cung cấp thông tin chuyên sâu để em dễ dàng lựa chọn sản phẩm phù hợp với tình trạng da của mình. Các sản phẩm được chọn lọc dựa trên độ Tin Cậy và Yêu Thích dành cho Thương Hiệu từ các nguồn website chính thức, review phân tích từ cộng đồng và các KOL, độ nổi tiếng, uy tín từ nhà cung cấp cùng nhiều tiêu chí khác. `}
           videoSrc="https://ik.imagekit.io/7a7njhuhn/videobg1.mp4"
@@ -199,6 +335,12 @@ const handleSwitchType = () => {
         />
       </div>
 
+      {exploreError && (
+        <p className="mx-auto mt-5 max-w-xl text-center text-sm text-red-300" role="alert">
+          {exploreError}
+        </p>
+      )}
+
       {/* Load Categories Menu */}
         {categories.length > 0 && (
           <CategoryMenu
@@ -208,6 +350,7 @@ const handleSwitchType = () => {
             activeCategory={currentCategory}
             onChange={(category) => {
               setCurrentCategory(category)
+              updateExploreUrl(currentTopic || null, category.slug)
             }}
           />
         )}
@@ -220,6 +363,7 @@ const handleSwitchType = () => {
               intro={currentCategory.intro}
               category={currentCategory.slug}
               type={selected}
+                    reviewPath={`/xinh-dep/${encodeURIComponent(currentTopic)}/${encodeURIComponent(currentCategory.slug)}`}
 
             />
   

@@ -1,9 +1,16 @@
+import { createPageMetadata } from "@/lib/seo";
 import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
 import Gallery from "@/components/Gallery";
 import Item from "@/components/Item";
 import Section from "@/components/Section";
 import Footer from "@/components/Footer";
+
+export const metadata = createPageMetadata(
+  "Chọn trải nghiệm làm đẹp hoặc đi biển",
+  "Khám phá các lựa chọn skincare, làm đẹp và trải nghiệm đi biển tại Dear My Darling.",
+  "/nhan-qua",
+)
 
 export default function Page() {
   return (

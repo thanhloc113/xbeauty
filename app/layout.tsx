@@ -15,45 +15,19 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Dear My Darling",
+  title: {
+    default: "Dear My Darling",
+    template: "%s | Dear My Darling",
+  },
   description:
     "Mang yêu thương đến cho em. Khám phá kiến thức & Thư giãn sau ngày dài mệt mỏi. Đồng hành cùng em trên hành trình xinh đẹp mỗi ngày.",
-    
+
   metadataBase: new URL("https://dearmydarling.com"),
-
-  alternates: {
-    canonical: "/",
-  },
-
-  openGraph: {
-    title: "Dear My Darling",
-    description:
-          "Mang yêu thương đến cho em. Khám phá kiến thức & Thư giãn sau ngày dài mệt mỏi. Đồng hành cùng em trên hành trình xinh đẹp mỗi ngày.",
-    url: "https://dearmydarling.com",
-    siteName: "DearMyDarling",
-    locale: "vi_VN",
-    type: "website",
-    images: [
-      {
-        url: "https://i.pinimg.com/736x/b3/88/b4/b388b419365b411aa8ba4c35a1cf2ecd.jpg",
-        width: 736,
-        height: 977,
-      },
-    ],
-  },
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
     title: "Dear My Darling"
-  },
-
-  twitter: {
-    card: "summary_large_image",
-    title: "Dear My Darling",
-    description:
-      "Mang yêu thương đến cho em",
-    images: ["image/logo.png"],
   },
 
   robots: {
