@@ -110,23 +110,23 @@ const QUOTES = [
 
 const DEFAULT_MUSIC = {
   morning: {
-    src: "https://ik.imagekit.io/7a7njhuhn/J-Fla-My-Year-in-Stars-Merry-Christmas.m4a",
-    title: "My Year In Stars Merry Christmas",
+    src: "https://ik.imagekit.io/7a7njhuhn/%E5%BE%90%E6%A2%A6%E5%9C%86-China-P.m4a",
+    title: "China-P",
     artist: "Daily Moments",
   },
   noon : {
-    src: "https://ik.imagekit.io/7a7njhuhn/ytsaveto-j-fla-feliz-navidad-.mp3",
-    title: "Feliz Navidad",
+    src: "https://ik.imagekit.io/7a7njhuhn/Fred-Eddy-Vietnam.m4a",
+    title: "Fred Eddy Vietnam",
     artist: "Daily Moments",
   },
   evening : {
-    src: "https://ik.imagekit.io/7a7njhuhn/We-Wish-You-a-Merry-Christmas-Classic-Country-70s-Christmas-Country-Music_008_256k.m4a",
-    title: "We Wish You a Merry Christmas",
+    src: "https://ik.imagekit.io/7a7njhuhn/Without-Me-feat-Danni-Carra.m4a",
+    title: "Without Me",
     artist: "Daily Moments",
   },
    lateNight : {
-    src: "https://ik.imagekit.io/7a7njhuhn/Silent-Night-Lyrics-Beautiful-Christmas-Carol-to-Sing-Along.m4a",
-    title: "Silent Night",
+    src: "https://ik.imagekit.io/7a7njhuhn/Smtve-Hollywood-and-Vine-Official.m4a",
+    title: "Hollywood And Vine",
     artist: "Daily Moments",
   },
 };
