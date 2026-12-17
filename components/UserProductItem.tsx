@@ -585,7 +585,7 @@ export default function UserProductItem({
                   {/* <span className="shrink-0 text-yellow-300">
                     ★ {product.rating}
                   </span>  */}
-                  Big Deal 12.12
+                  Đặt Hàng
                 </span>
               </a>
             ) : (
