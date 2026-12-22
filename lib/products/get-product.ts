@@ -59,10 +59,7 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
         i.name,
         i.inci_name,
         i.description,
-        i.functions,
-        i.benefits,
         i.cautions,
-        i.safety_score,
         pim.position,
         pim.concentration,
         pim.notes
