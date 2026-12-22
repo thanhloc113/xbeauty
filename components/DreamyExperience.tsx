@@ -110,8 +110,8 @@ const QUOTES = [
 
 const DEFAULT_MUSIC = {
   morning: {
-    src: "https://ik.imagekit.io/7a7njhuhn/%E5%BE%90%E6%A2%A6%E5%9C%86-China-P.m4a",
-    title: "China-P",
+    src: "https://archive.org/download/a-regular-day-on-the-journey/YTSave.to_YouTube_Media_TACRmufLfko_A-Regular-Day-on-the-Journey-Medieval-Fantasy-Music-for-Deep-Focus-and-Inner-Cal_007_128k.m4a",
+    title: "A Regular Day on the Journey",
     artist: "Daily Moments",
   },
   noon : {
