@@ -145,6 +145,9 @@ export type ProductFilter = ProductFilterGroup[]
 export type Product = {
   id: number
   slug?: string
+  category_name?: string
+  category_slug?: string
+  topic_slug?: string
   name: string
   image: string
   affiliate_link: string

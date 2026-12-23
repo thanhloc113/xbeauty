@@ -7,7 +7,16 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
     SELECT
       p.*,
       c.name AS category_name,
-      c.slug AS category_slug
+      c.slug AS category_slug,
+      (
+        SELECT t.slug
+        FROM topic_categories tc
+        JOIN topics t ON t.id = tc.topic_id
+        WHERE tc.category_id = p.category_id
+          AND tc.display_order > 0
+        ORDER BY tc.display_order ASC, t.id ASC
+        LIMIT 1
+      ) AS topic_slug
     FROM products p
     LEFT JOIN product_categories c ON c.id = p.category_id
     WHERE p.is_active = true AND p.slug = ${slug}
@@ -39,7 +48,16 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
       SELECT
         p.*,
         c.name AS category_name,
-        c.slug AS category_slug
+        c.slug AS category_slug,
+        (
+          SELECT t.slug
+          FROM topic_categories tc
+          JOIN topics t ON t.id = tc.topic_id
+          WHERE tc.category_id = p.category_id
+            AND tc.display_order > 0
+          ORDER BY tc.display_order ASC, t.id ASC
+          LIMIT 1
+        ) AS topic_slug
       FROM products p
       LEFT JOIN product_categories c ON c.id = p.category_id
       WHERE p.is_active = true AND p.id = ${legacyProduct.id}
@@ -106,6 +124,9 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
   return {
     id: productId,
     slug: String(row.slug || createProductSlug(String(row.name || ""))),
+    category_name: String(row.category_name || ""),
+    category_slug: String(row.category_slug || ""),
+    topic_slug: String(row.topic_slug || ""),
     name: String(row.name || ""),
     image: String(row.image || ""),
     affiliate_link: String(row.affiliate_link || ""),
