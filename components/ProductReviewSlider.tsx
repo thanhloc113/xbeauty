@@ -503,24 +503,30 @@ function ReviewContent({
   
 
   const reliabilityScores = [
-    {
-      key:"experience",
-      label: "Kinh nghiệm thị trường",
-      score: yearActive,
-      unit: "year"
-    },
-    {
-      key:"standand",
-      label: "Đạt tiêu chuẩn",
-      score: data.reliability?.standand,
-      unit:"sản xuất & kiểm nghiệm"
-    },
-    {
-      key:"popular",
-      label: "Độ phổ biến",
-      score: formatNumber(data.reliability?.strengths?.sold || 100000),
-      unit:"lượt bán / Tiktok & Shopee"
-    },
+    ...(yearActive > 0
+      ? [{
+          key: "experience",
+          label: "Kinh nghiệm thị trường",
+          score: yearActive,
+          unit: "year",
+        }]
+      : []),
+    ...(data.reliability?.standand
+      ? [{
+          key: "standand",
+          label: "Đạt tiêu chuẩn",
+          score: data.reliability.standand,
+          unit: "sản xuất & kiểm nghiệm",
+        }]
+      : []),
+    ...(data.reliability?.strengths?.sold
+      ? [{
+          key: "popular",
+          label: "Độ phổ biến",
+          score: formatNumber(data.reliability.strengths.sold),
+          unit: "lượt bán / Tiktok & Shopee",
+        }]
+      : []),
   ]
  
 

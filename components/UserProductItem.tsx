@@ -3,6 +3,8 @@
 import type { Product, ProductCardSummary } from "@/types/product"
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
 import ProductReviewSlider from "./ProductReviewSlider"
+import ProductReviewModal from "./ProductReviewModal"
+import { createProductReviewData } from "@/lib/products/product-review-data"
 import { formatPriceDisplay, formatNumber } from "@/utils/formatPrice"
 import { FaGift, FaShop } from "react-icons/fa6";
 import FlashSaleCountdown from "./FlashSaleCountdown"
@@ -147,15 +149,6 @@ export default function UserProductItem({
 
     return () => controller.abort()
   }, [openReview, productSlug, reviewProduct])
-
-  function getFilterValues(product: Product | null, slug: string) {
-    const group = product?.productfilter?.find((g) => g.slug === slug)
-    return group?.filterValues.map((v) => ({ value: v.value, score: v.score })) || []
-  }
-
-  const skinCareList = getFilterValues(reviewProduct, "skin-care")
-  const makeupList = getFilterValues(reviewProduct, "makeup")
-  const effectList = [...skinCareList, ...makeupList]
 
   useEffect(() => {
     if (!openReview) return
@@ -616,198 +609,35 @@ export default function UserProductItem({
 
       {/* DETAIL REVIEW */}
       {openReview && (
-        <div
-          className="
-      fixed
-      inset-0
-      z-[999]
-      overflow-y-auto
-      bg-black/70
-      backdrop-blur-sm
-    "
-        >
-          <div
-            className="
-        relative
-        mx-auto
-        min-h-full
-        w-full
-        max-w-[95vw]
-        bg-[#0f172a]
-        p-3
-        md:max-w-[70vw]
-        md:p-4
-
-      "
-          >
-            <button
-              onClick={closeReviewModal}
-              className="absolute right-3 top-3 z-[1000] flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 via-purple-500 to-indigo-600 text-sm text-white shadow-xl transition active:scale-95 md:h-11 md:w-11 md:text-lg"
-              aria-label="Đóng"
-            >
-              ✕
-            </button>
-
-            <div className="h-full w-full">
-              {!reviewProduct ? (
-                <p className="text-center text-sm text-gray-400" role={reviewError ? "alert" : undefined}>
-                  {reviewError || "Đang tải review sản phẩm..."}
-                </p>
-              ) : reviewProduct.reviews.length === 0 ? (
-                <p className="text-center text-sm text-gray-400">
-                  Reviews đang được cập nhật...
-                </p>
-              ) : (
-                // <ProductReviewSlider
-                //   short_description={product.short_description || ""}
-                //   productName={product.name}
-                //   affiliateLink={product.affiliate_link}
-                //   reviews={product.reviews}
-                //   benefit={product.benefits}
-                //   usage={product.usage}
-                //   ingredient={product.ingredients}
-                //   cta={product.cta}
-                // />
-                <ProductReviewSlider
-                  reviews={reviewProduct.reviews}
-                  short_description={reviewProduct.short_description}
-                  productName={reviewProduct.name}
-                  hook={reviewProduct.hook}
-                  status={status}
-                  timeS={reviewProduct.flash_sale_start}
-                  timeE={reviewProduct.flash_sale_end}
-                  tiktokShopLink={reviewProduct.tiktok_shop_link}
-                  affiliateLink={reviewProduct.affiliate_link}
-                  promotionProgram={reviewProduct.promotion_program}
-                  rating={reviewProduct.rating}
-                  cta={reviewProduct.cta}
-                  reviewData={{
-                    effectiveness: {
-                      summary: reviewProduct.benefits,
-
-                      scores: effectList.map((item) => ({
-                        label: item.value,
-                        score: item.score,
-                      })) ?? [],
-
-                      strengths: reviewProduct.benefits.split(".") ?? [],
-                      limitations: reviewProduct.limitations?.split(".") ?? [],
-
-                    },
-
-                    ingredients: {
-                      summary: reviewProduct.ingredients_summary,
-
-                      highlights: reviewProduct.ingredients,
-
-                      safety: {
-                        // score: 8.2,
-
-                        summary: reviewProduct.ingredients_summary,
-
-                        // cautions: [
-                        //   "Da rất nhạy cảm nên kiểm tra kỹ bảng thành phần trước khi sử dụng.",
-                        // ],
-                      },
-                    },
-
-                    suitability: {
-                      // summary:
-                      //   "Phù hợp nhất với người ưu tiên dưỡng ẩm và cải thiện tình trạng da thiếu nước.",
-
-                      skinTypes: reviewProduct.productfilter
-                        ?.find((filter) => filter.slug === "loai-da")
-                        ?.filterValues.map((item) => ({
-                          label: item.value,
-                          score: item.score,
-                        })) ?? [],
-
-                      concerns: [
-                        {
-                          label: "Thiếu nước",
-                          score: 9.3,
-                        },
-                        {
-                          label: "Khô căng",
-                          score: 9,
-                        },
-                        {
-                          label: "Cần làm dịu",
-                          score: 8.2,
-                        },
-                        {
-                          label: "Mụn",
-                          score: 4,
-                        },
-                      ],
-
-                      bestFor: reviewProduct.usage?.split(".") ?? [],
-
-                      avoidOrConsider: reviewProduct.limitations?.split(".") ?? [],
-                    },
-
-                    experience: {
-                      texture: "Lỏng nhẹ",
-                      absorption: "Khá nhanh",
-                      finish: "Ẩm mượt",
-
-                      timeline: [
-                        {
-                          label: "Ngay sau khi dùng",
-                          description:
-                            "Da có thể cảm nhận mềm và ẩm hơn.",
-                        },
-                        {
-                          label: "Sau 1–2 tuần",
-                          description:
-                            "Có thể bắt đầu đánh giá mức độ cải thiện cảm giác khô căng nếu sản phẩm phù hợp.",
-                        },
-                        {
-                          label: "Sau 4–8 tuần",
-                          description:
-                            "Đánh giá hiệu quả duy trì và mức độ phù hợp trong toàn bộ routine.",
-                        },
-                      ],
-
-                      feedback: {
-                        positive: [
-                          "Khả năng cấp ẩm tốt.",
-                          "Dễ kết hợp với các bước skincare khác.",
-                        ],
-
-                        negative: [
-                          "Không phù hợp nếu kỳ vọng treatment chuyên sâu.",
-                        ],
-                      },
-                    },
-
-                    reliability: {
-                      brandFoundedYear: reviewProduct.founded_year,
-                      marketCount: reviewProduct.market_count,
-                      standand: reviewProduct.standand,
-
-                      brand: reviewProduct.brand,
-                      distributorType: reviewProduct.seller_type,
-                      origin: reviewProduct.country,
-
-                      distributor: reviewProduct.seller_name,
-
-                      strengths: {
-                        trust: reviewProduct.trust,
-                        sold: reviewProduct.sold,
-                        rating: reviewProduct.rating
-                      }
-
-                      // cautions: [
-                      //   "Độ tin cậy của nơi bán cần được đánh giá riêng theo từng nhà phân phối.",
-                      // ],
-                    },
-                  }}
-                />
-              )}
-            </div>
+        <ProductReviewModal onClose={closeReviewModal}>
+          <div className="h-full w-full">
+            {!reviewProduct ? (
+              <p className="text-center text-sm text-gray-400" role={reviewError ? "alert" : undefined}>
+                {reviewError || "Đang tải review sản phẩm..."}
+              </p>
+            ) : reviewProduct.reviews.length === 0 ? (
+              <p className="text-center text-sm text-gray-400">
+                Reviews đang được cập nhật...
+              </p>
+            ) : (
+              <ProductReviewSlider
+                reviews={reviewProduct.reviews}
+                short_description={reviewProduct.short_description}
+                productName={reviewProduct.name}
+                hook={reviewProduct.hook}
+                status={status}
+                timeS={reviewProduct.flash_sale_start}
+                timeE={reviewProduct.flash_sale_end}
+                tiktokShopLink={reviewProduct.tiktok_shop_link}
+                affiliateLink={reviewProduct.affiliate_link}
+                promotionProgram={reviewProduct.promotion_program}
+                rating={reviewProduct.rating}
+                cta={reviewProduct.cta}
+                reviewData={createProductReviewData(reviewProduct)}
+              />
+            )}
           </div>
-        </div>
+        </ProductReviewModal>
       )}
     </>
   )

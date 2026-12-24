@@ -1,33 +1,7 @@
 import { useEffect, useState } from "react"
+import { getFlashSaleStatus, type FlashSaleStatus } from "@/utils/flashSaleStatus"
 
-export type FlashSaleStatus =
-  | "none"
-  | "coming"
-  | "active"
-  | "ended"
-
-function getStatus(
-  timeStart?: string | null,
-  timeEnd?: string | null
-): FlashSaleStatus {
-  if (!timeStart || !timeEnd) {
-    return "none"
-  }
-
-  const now = Date.now()
-  const start = new Date(timeStart).getTime()
-  const end = new Date(timeEnd).getTime()
-
-  if (now < start) {
-    return "coming"
-  }
-
-  if (now < end) {
-    return "active"
-  }
-
-  return "ended"
-}
+export type { FlashSaleStatus } from "@/utils/flashSaleStatus"
 
 export function useFlashSaleStatus(
   timeStart?: string | null,
@@ -35,7 +9,7 @@ export function useFlashSaleStatus(
 ) {
   const [status, setStatus] =
     useState<FlashSaleStatus>(() =>
-      getStatus(timeStart, timeEnd)
+      getFlashSaleStatus(timeStart, timeEnd)
     )
 
   useEffect(() => {
