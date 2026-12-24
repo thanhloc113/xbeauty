@@ -140,7 +140,7 @@ export default function Footer() {
                 "
               />
 
-              <span>daicaxinh.dear@gmaii.com</span>
+              <span>daicaxinh.dear@gmail.com</span>
             </a>
             {/* <span  className="text-white/50 text-[12px]"> <i>Hiện tại website không có bất kì thông tin liên hệ nào khác ngoài các thông tin công bố ở trên. Nếu em nhận được bất kì lời đề nghị nào liên quan đến website, vui lòng xác minh thông tin chính thức trước khi trả lời.</i></span> */}
           </div>
