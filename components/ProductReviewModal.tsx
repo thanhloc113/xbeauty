@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import type { ReactNode } from "react"
+import { useEffect } from "react"
 
 const closeButtonClassName =
   "absolute right-3 top-3 z-[1000] flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 via-purple-500 to-indigo-600 text-sm text-white shadow-xl transition active:scale-95 md:h-11 md:w-11 md:text-lg"
@@ -15,6 +16,20 @@ export default function ProductReviewModal({
   closeHref?: string
   onClose?: () => void
 }) {
+  useEffect(() => {
+    const root = document.documentElement
+    const originalRootOverflow = root.style.overflow
+    const originalBodyOverflow = document.body.style.overflow
+
+    root.style.overflow = "hidden"
+    document.body.style.overflow = "hidden"
+
+    return () => {
+      root.style.overflow = originalRootOverflow
+      document.body.style.overflow = originalBodyOverflow
+    }
+  }, [])
+
   return (
     <div
       role="dialog"

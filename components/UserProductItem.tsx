@@ -150,20 +150,6 @@ export default function UserProductItem({
     return () => controller.abort()
   }, [openReview, productSlug, reviewProduct])
 
-  useEffect(() => {
-    if (!openReview) return
-
-    const originalOverflow = document.body.style.overflow
-
-    document.body.style.overflow = "hidden"
-
-    return () => {
-      document.body.style.overflow = originalOverflow
-
-    }
-  }, [openReview])
-
-
   return (
     <>
       {/* QUICK SCAN */}
