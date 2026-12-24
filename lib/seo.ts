@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-const SITE_URL = "https://dearmydarling.com"
+const SITE_URL = "https://www.dearmydarling.com"
 const SITE_NAME = "Dear My Darling"
 
 export function createPageMetadata(

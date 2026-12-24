@@ -24,7 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       t.id ASC NULLS LAST
   `
 
-  const baseUrl = "https://dearmydarling.com"
+  const baseUrl = "https://www.dearmydarling.com"
   const staticEntries: MetadataRoute.Sitemap = [
     { url: baseUrl, changeFrequency: "weekly", priority: 1 },
     { url: `${baseUrl}/xinh-dep`, changeFrequency: "weekly", priority: 0.8 },

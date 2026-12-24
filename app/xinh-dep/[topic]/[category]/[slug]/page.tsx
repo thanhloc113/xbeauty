@@ -116,7 +116,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
             "@type": "Offer",
             priceCurrency: "VND",
             price: product.best_price,
-            url: `https://dearmydarling.com${canonicalPath}`,
+            url: `https://www.dearmydarling.com${canonicalPath}`,
           },
         }
       : {}),

@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   description:
     "Mang yêu thương đến cho em. Khám phá kiến thức & Thư giãn sau ngày dài mệt mỏi. Đồng hành cùng em trên hành trình xinh đẹp mỗi ngày.",
 
-  metadataBase: new URL("https://dearmydarling.com"),
+  metadataBase: new URL("https://www.dearmydarling.com"),
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
