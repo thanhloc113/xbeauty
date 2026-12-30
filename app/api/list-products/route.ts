@@ -154,8 +154,6 @@ export async function GET(req: Request) {
                 'name', i.name,
                 'inci_name', i.inci_name,
                 'description', i.description,
-                'functions', i.functions,
-                'benefits', i.benefits,
                 'cautions', i.cautions,
                 'safety_score', i.safety_score,
 
